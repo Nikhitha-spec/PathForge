@@ -10,7 +10,7 @@ import { userAPI, skillsAPI } from '@/lib/api';
 import { CareerRole } from '@/lib/types';
 
 export default function ProfilePage() {
-  const { user, userData, loading, refreshUserData } = useAuth();
+  const { user, userData, loading, token, refreshUserData } = useAuth();
   const router = useRouter();
   const [name, setName] = useState('');
   const [targetRole, setTargetRole] = useState('');
@@ -21,10 +21,14 @@ export default function ProfilePage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    console.log('🔍 Profile Page Mounted');
+    console.log('📦 Token from context:', token ? `${token.substring(0, 20)}...` : 'NONE');
+    console.log('👤 User:', user?.email);
+    console.log('📝 User Data:', userData?.email);
     if (!loading && !user) {
       router.push('/login');
     }
-  }, [user, loading, router]);
+  }, [user, loading, router, token]);
 
   useEffect(() => {
     if (userData) {
@@ -45,17 +49,22 @@ export default function ProfilePage() {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('💾 Saving profile...');
+    console.log('📦 Token available:', token ? `${token.substring(0, 20)}...` : 'NONE');
     try {
       setSaving(true);
       setError('');
+      console.log('🔄 Calling updateUser with token:', token ? '✅ YES' : '❌ NO');
       await userAPI.updateUser(userData!._id, {
         name,
         target_role_id: targetRole || null,
-      });
+      }, token || '');
+      console.log('✅ updateUser succeeded, refreshing user data...');
       await refreshUserData();
       setMessage('Profile updated successfully!');
       setTimeout(() => setMessage(''), 3000);
     } catch (err: any) {
+      console.error('❌ Error:', err.message);
       setError(err.message || 'Failed to update profile');
     } finally {
       setSaving(false);
@@ -74,7 +83,7 @@ export default function ProfilePage() {
     try {
       setUploading(true);
       setError('');
-      const result = await userAPI.uploadResume(userData!._id, file);
+      const result = await userAPI.uploadResume(userData!._id, file, token || '');
       await refreshUserData();
       setMessage(`Resume uploaded! Extracted ${result.extracted_skills?.length || 0} skills.`);
       setTimeout(() => setMessage(''), 5000);

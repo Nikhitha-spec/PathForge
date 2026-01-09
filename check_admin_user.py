@@ -9,7 +9,6 @@ if user:
     print(f'User d11@gmail.com found:')
     print(f'  Email: {user.get("email")}')
     print(f'  Role: {user.get("role", "NO ROLE SET")}')
-    print(f'  Firebase UID: {user.get("firebase_uid")}')
 else:
     print('User d11@gmail.com NOT FOUND in database')
 
@@ -21,6 +20,5 @@ if user2:
     print(f'User d1@gmail.com found:')
     print(f'  Email: {user2.get("email")}')
     print(f'  Role: {user2.get("role", "NO ROLE SET")}')
-    print(f'  Firebase UID: {user2.get("firebase_uid")}')
 else:
     print('User d1@gmail.com NOT FOUND in database')

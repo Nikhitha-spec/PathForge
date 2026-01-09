@@ -17,7 +17,6 @@ try:
     LANGCHAIN_AVAILABLE = True
 except ImportError:
     LANGCHAIN_AVAILABLE = False
-    print("⚠️ LangChain not available. Install: pip install langchain langchain-groq faiss-cpu")
 
 
 class EnhancedResumeParser:
@@ -36,9 +35,6 @@ class EnhancedResumeParser:
         self.langchain_parser = None
         if LANGCHAIN_AVAILABLE:
             self.langchain_parser = LangChainResumeParser()
-            print("✅ LangChain RAG enabled")
-        else:
-            print("⚠️ Using basic LLM extraction (install LangChain for better accuracy)")
     
     async def extract_skills(
         self, 
@@ -77,16 +73,13 @@ class EnhancedResumeParser:
         # Strategy 1: Try LangChain RAG (best accuracy)
         if method in ["auto", "langchain"] and self.langchain_parser:
             try:
-                print("🔗 [ENHANCED] Attempting LangChain RAG extraction...")
                 result = await self.langchain_parser.extract_skills_with_langchain(
                     resume_text, 
                     skill_database
                 )
                 method_used = "langchain_rag"
-                print(f"✅ [ENHANCED] LangChain succeeded: {len(result.get('matched_skills', []))} skills")
                 
-            except Exception as e:
-                print(f"⚠️ [ENHANCED] LangChain failed: {e}")
+            except Exception:
                 if method == "langchain":
                     raise  # Don't fallback if explicitly requested
                 result = None
@@ -94,7 +87,6 @@ class EnhancedResumeParser:
         # Strategy 2: Fallback to direct LLM (current approach)
         if result is None and method in ["auto", "llm"]:
             try:
-                print("🤖 [ENHANCED] Attempting direct LLM extraction...")
                 llm_result = await self.ai_service.extract_skills_from_resume(resume_text)
                 
                 # Convert to standard format
@@ -103,17 +95,15 @@ class EnhancedResumeParser:
                     skill_database
                 )
                 method_used = "direct_llm"
-                print(f"✅ [ENHANCED] LLM succeeded: {len(result.get('matched_skills', []))} skills")
                 
-            except Exception as e:
-                print(f"⚠️ [ENHANCED] LLM failed: {e}")
+            except Exception:
                 if method == "llm":
                     raise
                 result = None
         
         # Strategy 3: Final fallback to keyword matching
         if result is None:
-            print("📝 [ENHANCED] Using keyword matching fallback...")
+
             result = self._keyword_extraction(resume_text, skill_database)
             method_used = "keyword_fallback"
         
@@ -125,8 +115,6 @@ class EnhancedResumeParser:
         
         # Calculate confidence score
         result['confidence'] = self._calculate_confidence(result, method_used)
-        
-        print(f"✅ [ENHANCED] Complete! Method: {method_used}, Time: {processing_time:.2f}s")
         
         return result
     
@@ -225,16 +213,11 @@ class EnhancedResumeParser:
         if self.langchain_parser:
             await self.langchain_parser.build_skill_knowledge_base(skill_database)
             self.langchain_parser.save_vector_store()
-            print("✅ [ENHANCED] Skill knowledge base built and saved")
-        else:
-            print("⚠️ [ENHANCED] LangChain not available, cannot build knowledge base")
     
     async def load_skill_knowledge_base(self):
         """Load pre-built vector store"""
         if self.langchain_parser:
             success = self.langchain_parser.load_vector_store()
-            if success:
-                print("✅ [ENHANCED] Skill knowledge base loaded from disk")
             return success
         return False
 

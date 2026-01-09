@@ -10,6 +10,7 @@ import { projectTemplates, getAllCategories, searchTemplates } from '@/lib/proje
 
 interface ProjectIdea {
   _id?: string;
+  id?: string;
   title: string;
   description: string;
   difficulty: string;
@@ -17,6 +18,7 @@ interface ProjectIdea {
   estimated_duration: string;
   learning_outcomes: string[];
   resume_impact: string;
+  category?: string;
 }
 
 export default function ProjectsPage() {
@@ -41,6 +43,9 @@ export default function ProjectsPage() {
     if (api && api.projects) {
       setApiReady(true);
     }
+    // Debug: Log templates data
+    console.log('✓ Templates loaded:', projectTemplates.length);
+    console.log('✓ Categories available:', getAllCategories());
   }, []);
 
   useEffect(() => {
@@ -395,7 +400,7 @@ export default function ProjectsPage() {
           {/* Templates Section */}
           <Card className="mb-4">
             <Card.Body>
-              <h5 className="mb-3">Project Templates Library</h5>
+              <h5 className="mb-3">Project Templates Library ({projectTemplates.length} templates)</h5>
               <Row className="g-3">
                 <Col md={6}>
                   <Form.Group>
@@ -415,7 +420,7 @@ export default function ProjectsPage() {
                       value={templateCategory}
                       onChange={(e) => setTemplateCategory(e.target.value)}
                     >
-                      <option value="">All Categories</option>
+                      <option value="">All Categories ({getAllCategories().length})</option>
                       {getAllCategories().map(cat => (
                         <option key={cat} value={cat}>{cat}</option>
                       ))}

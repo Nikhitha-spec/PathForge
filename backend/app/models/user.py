@@ -21,9 +21,9 @@ class UserSkill(BaseModel):
 
 class User(BaseModel):
     id: Optional[str] = Field(None, alias="_id")
-    firebase_uid: str
     email: EmailStr
     name: str
+    password_hash: Optional[str] = None  # Will not be serialized in responses
     role: UserRole = UserRole.STUDENT
     profile_completed: bool = False
     has_resume: bool = False
@@ -41,7 +41,6 @@ class User(BaseModel):
         populate_by_name = True
         json_schema_extra = {
             "example": {
-                "firebase_uid": "abc123xyz",
                 "email": "student@example.com",
                 "name": "John Doe",
                 "role": "student",

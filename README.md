@@ -15,12 +15,11 @@ PathForge is an AI-powered learning platform that helps students and fresh gradu
 ## Technology Stack
 
 ### Frontend
-- **Framework:** React 18 with Vite
-- **Routing:** React Router v6
+- **Framework:** Next.js 16+ with TypeScript
 - **Styling:** Bootstrap & React Bootstrap
-- **Authentication:** Firebase Authentication
-- **File Storage:** Firebase Storage
+- **Authentication:** JWT with MongoDB
 - **HTTP Client:** Axios
+- **Icons:** React Icons
 
 ### Backend
 - **Framework:** FastAPI (Python 3.10+)
@@ -28,6 +27,7 @@ PathForge is an AI-powered learning platform that helps students and fresh gradu
 - **AI Integration:** OpenAI GPT, LangChain, Groq
 - **Resume Parsing:** PyPDF2, python-docx, LangChain
 - **File Storage:** GridFS (MongoDB)
+- **Authentication:** JWT (python-jose), bcrypt
 
 ## Project Structure
 ```
@@ -93,12 +93,6 @@ uvicorn main:app --reload
 ### Frontend (.env.local)
 ```
 NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_auth_domain
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_storage_bucket
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
 ```
 
 ### Backend (.env)
@@ -106,9 +100,8 @@ NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
 MONGODB_URL=mongodb://localhost:27017/
 DATABASE_NAME=pathforge
 OPENAI_API_KEY=your_openai_api_key
-FIREBASE_CREDENTIALS_PATH=./firebase-credentials.json
+JWT_SECRET_KEY=your_secret_key_for_jwt_tokens
 CORS_ORIGINS=http://localhost:3000
-SECRET_KEY=your_secret_key_here
 ```
 
 ## Development
@@ -145,15 +138,16 @@ Once the backend is running, visit:
 - ReDoc: http://localhost:8000/redoc
 
 ## Core User Flow
-1. User logs in via Firebase Authentication
-2. Uploads resume OR answers basic questions
-3. AI analyzes current skills
-4. System identifies skill gaps for target role
-5. Deadline-based roadmap is generated
-6. Resources are unlocked sequentially
-7. User completes or skips resources
-8. Progress is tracked in real-time
-9. Module summaries are displayed upon completion
+1. User registers with email and password OR logs in
+2. JWT token is generated and stored locally
+3. Uploads resume OR answers basic questions
+4. AI analyzes current skills
+5. System identifies skill gaps for target role
+6. Deadline-based roadmap is generated
+7. Resources are unlocked sequentially
+8. User completes or skips resources
+9. Progress is tracked in real-time
+10. Module summaries are displayed upon completion
 
 ## Future Enhancements
 - AI Mentor Chatbot

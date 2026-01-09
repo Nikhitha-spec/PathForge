@@ -174,9 +174,9 @@ SKILLS = [
 
 # Sample admin user
 ADMIN_USER = {
-    "firebase_uid": "admin_uid_12345",
     "email": "admin@pathforge.com",
     "name": "Admin User",
+    "password_hash": "$2b$12$abcdefghijklmnopqrstuvwxyz",  # Placeholder hash
     "role": "admin",
     "profile_completed": True,
     "has_resume": False,

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Container, Row, Col, Form, Button, Card, Alert, Spinner } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { FaGoogle, FaEnvelope, FaLock } from 'react-icons/fa';
+import { FaEnvelope, FaLock } from 'react-icons/fa';
 import Header from '@/components/Header';
 
 export default function LoginPage() {
@@ -13,7 +13,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const { login, loginWithGoogle } = useAuth();
+  const { login } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,19 +25,6 @@ export default function LoginPage() {
       router.push('/dashboard');
     } catch (err: any) {
       setError(err.message || 'Failed to log in');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    try {
-      setError('');
-      setLoading(true);
-      await loginWithGoogle();
-      router.push('/dashboard');
-    } catch (err: any) {
-      setError(err.message || 'Failed to sign in with Google');
     } finally {
       setLoading(false);
     }
@@ -99,20 +86,6 @@ export default function LoginPage() {
                     )}
                   </Button>
                 </Form>
-
-                <div className="text-center mb-3">
-                  <span className="text-muted">OR</span>
-                </div>
-
-                <Button 
-                  variant="outline-dark" 
-                  className="w-100 mb-3"
-                  onClick={handleGoogleSignIn}
-                  disabled={loading}
-                >
-                  <FaGoogle className="me-2" />
-                  Continue with Google
-                </Button>
 
                 <div className="text-center mt-3">
                   <p className="mb-0">

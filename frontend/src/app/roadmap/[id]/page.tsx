@@ -53,7 +53,7 @@ interface Roadmap {
 }
 
 export default function RoadmapDetailPage() {
-  const { user, userData, loading } = useAuth();
+  const { user, userData, loading, token } = useAuth();
   const { showSuccess, showError } = useToast();
   const router = useRouter();
   const params = useParams();
@@ -115,7 +115,7 @@ export default function RoadmapDetailPage() {
         setLoadingRoadmap(true);
       }
       setHasFetched(true);
-      const roadmaps = await roadmapAPI.getUserRoadmaps(userData._id);
+      const roadmaps = await roadmapAPI.getUserRoadmaps(userData._id, token || '');
       
       // Find the specific roadmap by ID from the array
       const foundRoadmap = Array.isArray(roadmaps) 
@@ -177,7 +177,7 @@ export default function RoadmapDetailPage() {
     
     try {
       // Mark as opened in backend
-      await roadmapAPI.openResource(roadmap._id, moduleId, resourceId);
+      await roadmapAPI.openResource(roadmap._id, moduleId, resourceId, token || '');
       
       // Start time tracking
       setActiveResource({ moduleId, resourceId });
@@ -198,7 +198,7 @@ export default function RoadmapDetailPage() {
           
           // Update backend every 30 seconds
           if (newTime % 30 === 0) {
-            roadmapAPI.updateTimeSpent(roadmap._id, moduleId, resourceId, newTime)
+            roadmapAPI.updateTimeSpent(roadmap._id, moduleId, resourceId, newTime, token || '')
               .then(result => {
                 if (result.auto_completed) {
                   // Resource was auto-completed, refresh roadmap
@@ -396,7 +396,7 @@ export default function RoadmapDetailPage() {
       }
       
       console.log('[COMPLETE] Calling API...');
-      const result = await roadmapAPI.completeResource(roadmap._id, moduleId, resourceId);
+      const result = await roadmapAPI.completeResource(roadmap._id, moduleId, resourceId, token || '');
       console.log('[COMPLETE] API response:', result);
       
       // Check if module summaries were generated
@@ -519,7 +519,7 @@ export default function RoadmapDetailPage() {
       }
       
       console.log('[SKIP] Calling API...');
-      const result = await roadmapAPI.skipResource(roadmap._id, moduleId, resourceId);
+      const result = await roadmapAPI.skipResource(roadmap._id, moduleId, resourceId, token || '');
       console.log('[SKIP] API response:', result);
       
       // Check if module summaries were generated

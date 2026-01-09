@@ -44,14 +44,14 @@ export default function AdminDashboard() {
       if (authLoading) return;
       
       console.log('Admin page - checking auth:', { 
-        hasUser: !!user, 
+        hasUser: !!userData, 
         hasUserData: !!userData, 
         userDataRole: userData?.role,
         userData 
       });
       
-      if (!user) {
-        console.log('No Firebase user, redirecting to login');
+      if (!userData) {
+        console.log('No authenticated user, redirecting to login');
         router.push('/login');
         return;
       }

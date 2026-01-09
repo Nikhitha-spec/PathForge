@@ -43,8 +43,7 @@ class AIService:
             
             result = json.loads(response.choices[0].message.content)
             return result
-        except Exception as e:
-            print(f"Error in AI skill extraction: {e}")
+        except Exception:
             return {
                 "skills": [],
                 "experience_years": 0,
@@ -91,10 +90,6 @@ class AIService:
         """
         
         try:
-            print(f"\n🤖 [AI SKILL GAP] Calling Groq API...")
-            print(f"   Current skills: {current_skills}")
-            print(f"   Required skills: {required_skills}")
-            
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[{"role": "user", "content": prompt}],
@@ -103,14 +98,8 @@ class AIService:
             )
             
             result = json.loads(response.choices[0].message.content)
-            print(f"✅ [AI SKILL GAP] Response received:")
-            print(f"   Skill gaps: {len(result.get('skill_gaps', []))}")
-            print(f"   Sample: {result.get('skill_gaps', [])[0] if result.get('skill_gaps') else 'None'}")
-            
             return result
-        except Exception as e:
-            print(f"❌ [AI SKILL GAP] Error: {e}")
-            print(f"   Using fallback data...")
+        except Exception:
             # Return structured fallback data
             missing_skills = list(set(required_skills) - set(current_skills))
             fallback = {
@@ -133,7 +122,6 @@ class AIService:
                     "Join online communities for support"
                 ]
             }
-            print(f"   Fallback skill gaps: {len(fallback['skill_gaps'])}")
             return fallback
     
     async def generate_learning_roadmap(
@@ -158,12 +146,6 @@ class AIService:
             skill_names = [gap['skill'] for gap in skill_gaps]
         else:
             skill_names = skill_gaps
-        
-        print(f"\n🤖 [AI ROADMAP] Generating roadmap...")
-        print(f"   Skills to learn: {skill_names}")
-        print(f"   Available hours: {total_hours}")
-        print(f"   Duration: {deadline_weeks} weeks")
-        print(f"   Difficulty: {difficulty_level}")
         
         # Calculate appropriate number of modules based on duration
         # Aim for roughly 2-4 weeks per module depending on duration
@@ -257,7 +239,6 @@ class AIService:
         """
         
         try:
-            print(f"   Calling Groq API for roadmap generation...")
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[{"role": "user", "content": prompt}],
@@ -266,7 +247,6 @@ class AIService:
             )
             
             result = json.loads(response.choices[0].message.content)
-            print(f"✅ [AI ROADMAP] Generated {len(result.get('modules', []))} modules")
             
             # Validate we got modules
             if not result.get("modules"):
@@ -274,8 +254,6 @@ class AIService:
                 
             return result
         except Exception as e:
-            print(f"❌ [AI ROADMAP] Error: {e}")
-            print(f"   Using fallback modules...")
             # Return a basic fallback structure
             return {
                 "modules": [
@@ -326,8 +304,7 @@ class AIService:
             )
             
             return response.choices[0].message.content.strip()
-        except Exception as e:
-            print(f"Error generating summary: {e}")
+        except Exception:
             return "Great job completing this module! Keep up the excellent work on your learning journey."
     
     async def generate_project_ideas(
@@ -401,8 +378,7 @@ class AIService:
             
             return projects if isinstance(projects, list) else []
             
-        except Exception as e:
-            print(f"Error generating project ideas: {e}")
+        except Exception:
             # Return fallback projects
             return [
                 {
@@ -439,9 +415,6 @@ class AIService:
                         is_available, video_id = await youtube_validator.is_video_available(resource["url"])
                         
                         if not is_available:
-                            print(f"⚠️  [VALIDATION] YouTube video unavailable: {resource['title']}")
-                            print(f"    URL: {resource['url']}")
-                            
                             # Ask AI to suggest an alternative resource
                             alternative = await self._get_alternative_resource(
                                 resource["title"],
@@ -450,21 +423,17 @@ class AIService:
                             )
                             
                             if alternative:
-                                print(f"✅ [VALIDATION] Using alternative: {alternative['url']}")
                                 fixed_resources.append(alternative)
                             else:
                                 # Keep the original but flag it
-                                print(f"⚠️  [VALIDATION] Keeping unavailable video, will warn user")
                                 fixed_resources.append(resource)
                         else:
                             # Video is available, standardize URL
                             fixed_url = f"https://www.youtube.com/watch?v={video_id}"
                             resource["url"] = fixed_url
                             fixed_resources.append(resource)
-                            print(f"✅ [VALIDATION] YouTube video verified: {resource['title']}")
                     
-                    except Exception as e:
-                        print(f"⚠️  [VALIDATION] Error validating {resource['title']}: {str(e)}")
+                    except Exception:
                         # Keep original resource if validation fails
                         fixed_resources.append(resource)
                 else:
@@ -518,8 +487,7 @@ class AIService:
             
             result = json.loads(response.choices[0].message.content)
             return result if result.get("url") else None
-        except Exception as e:
-            print(f"Error generating alternative resource: {e}")
+        except Exception:
             return None
 
 # Create singleton instance

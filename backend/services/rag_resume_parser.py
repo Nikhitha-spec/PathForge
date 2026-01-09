@@ -94,8 +94,7 @@ class RAGResumeParser:
             
             return result
             
-        except Exception as e:
-            print(f"❌ [RAG EXTRACTION] Error: {e}")
+        except Exception:
             return self._fallback_extraction(resume_text, skill_database)
     
     def _retrieve_relevant_skills(
@@ -137,14 +136,9 @@ class RAGResumeParser:
                     skill['similarity_score'] = float(similarities[idx])
                     relevant_skills.append(skill)
             
-            print(f"✅ [RETRIEVAL] Found {len(relevant_skills)} relevant skills")
-            if relevant_skills:
-                print(f"   Top skill: {relevant_skills[0]['name']} (score: {relevant_skills[0]['similarity_score']:.3f})")
-            
             return relevant_skills
             
-        except Exception as e:
-            print(f"⚠️ [RETRIEVAL] Error: {e}, using all skills")
+        except Exception:
             return skill_database[:30]  # Fallback to first 30
     
     def _fallback_extraction(self, resume_text: str, skill_database: List[Dict]) -> Dict:

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert } from 'react-bootstrap';
 import { Send, MessageCircle, User, X, MessageSquare } from 'react-feather';
 import styles from './Chatbot.module.css';
-import { auth } from '@/lib/firebase';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -18,6 +18,7 @@ interface ChatbotProps {
 }
 
 export default function Chatbot({ onClose, floating = false }: ChatbotProps) {
+  const { token } = useAuth();
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
@@ -54,15 +55,12 @@ export default function Chatbot({ onClose, floating = false }: ChatbotProps) {
     setError('');
 
     try {
-      // Get Firebase token
-      const currentUser = auth.currentUser;
-      if (!currentUser) {
+      // Get JWT token from context
+      if (!token) {
         setError('Please login to use the chatbot');
         setLoading(false);
         return;
       }
-      
-      const token = await currentUser.getIdToken();
       
       const response = await fetch('http://localhost:8000/api/chatbot/chat', {
         method: 'POST',

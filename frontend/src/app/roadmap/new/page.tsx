@@ -10,7 +10,7 @@ import { CareerRole } from '@/lib/types';
 import { FaRocket } from 'react-icons/fa';
 
 export default function NewRoadmapPage() {
-  const { user, userData, loading } = useAuth();
+  const { user, userData, loading, token } = useAuth();
   const router = useRouter();
   const [roles, setRoles] = useState<CareerRole[]>([]);
   const [targetRoleId, setTargetRoleId] = useState('');
@@ -75,7 +75,7 @@ export default function NewRoadmapPage() {
           duration,
           difficulty,
         },
-      });
+      }, token || '');
 
       router.push(`/roadmap/${roadmap._id}`);
     } catch (err: any) {

@@ -28,7 +28,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 async def general_exception_handler(request: Request, exc: Exception):
     """Handle general exceptions"""
-    print(f"Unhandled exception: {exc}")
     traceback.print_exc()
     
     return JSONResponse(

@@ -10,7 +10,7 @@ import { userAPI, skillsAPI } from '@/lib/api';
 import { Skill } from '@/lib/types';
 
 export default function SkillsPage() {
-  const { user, userData, loading, refreshUserData } = useAuth();
+  const { user, userData, loading, token, refreshUserData } = useAuth();
   const router = useRouter();
   const [skills, setSkills] = useState<Skill[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -41,7 +41,7 @@ export default function SkillsPage() {
       await userAPI.addSkill(userData!._id, {
         skill_id: selectedSkill,
         proficiency,
-      });
+      }, token || '');
       await refreshUserData();
       setShowAddModal(false);
       setSelectedSkill('');
@@ -53,7 +53,7 @@ export default function SkillsPage() {
 
   const handleDeleteSkill = async (skillId: string) => {
     try {
-      await userAPI.deleteSkill(userData!._id, skillId);
+      await userAPI.deleteSkill(userData!._id, skillId, token || '');
       await refreshUserData();
     } catch (error) {
       console.error('Error deleting skill:', error);

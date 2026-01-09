@@ -4,9 +4,10 @@ Chatbot API routes
 from fastapi import APIRouter, Depends, HTTPException, Header
 from pydantic import BaseModel
 from typing import List, Dict, Optional
-from api.routes.auth import get_current_user
+from api.routes.auth import verify_token
 from services.chatbot_service import chatbot_service
 from database.connection import db
+from bson import ObjectId
 
 router = APIRouter(prefix="/chatbot", tags=["Chatbot"])
 
@@ -35,10 +36,16 @@ async def chat(
             raise HTTPException(status_code=401, detail="Authorization header required")
         
         token = authorization.replace("Bearer ", "")
-        current_user = await get_current_user(token)
         
-        # Get user_id from current_user object
-        user_id = current_user.get("uid") or current_user.get("user_id") or current_user.get("_id")
+        # Verify JWT token
+        try:
+            token_data = await verify_token(token)
+            user_id = token_data.get("user_id")
+        except Exception as e:
+            raise HTTPException(status_code=401, detail="Invalid or expired token")
+        
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Token missing user_id")
         
         # Convert messages to dict format
         messages = [{"role": msg.role, "content": msg.content} for msg in request.messages]
@@ -54,14 +61,13 @@ async def chat(
         return ChatResponse(response=response)
         
     except Exception as e:
-        print(f"Error in chat endpoint: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 async def _get_user_context(user_id: str) -> Dict:
     """Get user context for personalized responses"""
     try:
-        # Get user data
-        user = await db.users.find_one({"uid": user_id})
+        # Get user data using MongoDB ObjectId
+        user = await db.users.find_one({"_id": ObjectId(user_id)})
         if not user:
             return {}
         
@@ -72,7 +78,7 @@ async def _get_user_context(user_id: str) -> Dict:
         )
         
         context = {
-            "skills": user.get("skills", []),
+            "skills": user.get("current_skills", []),
             "progress": roadmap.get("progress_percentage", 0) if roadmap else 0
         }
         
@@ -81,6 +87,5 @@ async def _get_user_context(user_id: str) -> Dict:
         
         return context
         
-    except Exception as e:
-        print(f"Error getting user context: {e}")
+    except Exception:
         return {}

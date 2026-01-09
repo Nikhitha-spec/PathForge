@@ -54,11 +54,9 @@ class ChatbotService:
             
             return enhanced_response
             
-        except Exception as e:
-            print(f"Error in chatbot service: {e}")
-            import traceback
-            traceback.print_exc()
-            raise Exception(f"Chatbot error: {str(e)}")
+        except Exception:
+            raise Exception("Chatbot service error occurred")
+
     
     def _build_pathforge_system_prompt(self, user_context: Dict = None) -> str:
         """Build PATHFORGE-specific system prompt"""

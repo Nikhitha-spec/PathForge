@@ -9,5 +9,4 @@ print(f'Total users in database: {len(users)}\n')
 for user in users:
     print(f'Email: {user.get("email")}')
     print(f'Role: {user.get("role", "NO ROLE SET")}')
-    print(f'Firebase UID: {user.get("firebase_uid")}')
     print('---')

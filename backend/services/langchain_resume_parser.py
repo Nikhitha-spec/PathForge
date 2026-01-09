@@ -43,8 +43,6 @@ class LangChainResumeParser:
         Build vector store from skill database
         This only needs to be done once (or when skills are updated)
         """
-        print(f"📚 [LANGCHAIN] Building knowledge base from {len(skill_database)} skills...")
-        
         # Convert skills to Documents
         documents = []
         for skill in skill_database:
@@ -66,8 +64,6 @@ class LangChainResumeParser:
         
         # Create vector store with FAISS (fast similarity search)
         self.vector_store = FAISS.from_documents(documents, self.embeddings)
-        
-        print(f"✅ [LANGCHAIN] Knowledge base built with {len(documents)} skills")
         
         return self.vector_store
     
@@ -95,8 +91,6 @@ class LangChainResumeParser:
         )
         
         relevant_docs = retriever.get_relevant_documents(resume_text)
-        
-        print(f"🔍 [LANGCHAIN] Retrieved {len(relevant_docs)} relevant skills")
         
         # Extract skill names from retrieved docs
         retrieved_skills = [doc.metadata['name'] for doc in relevant_docs]
@@ -164,16 +158,11 @@ Return ONLY valid JSON with this structure:
             result['retrieved_skills'] = retrieved_skills
             result['method'] = 'LangChain_RAG'
             
-            print(f"✅ [LANGCHAIN] Extracted {len(result.get('matched_skills', []))} skills")
-            
             return result
             
-        except json.JSONDecodeError as e:
-            print(f"⚠️ [LANGCHAIN] JSON parse error: {e}")
-            print(f"Response: {response.content[:200]}")
+        except json.JSONDecodeError:
             return self._fallback_extraction(resume_text, retrieved_skills)
-        except Exception as e:
-            print(f"❌ [LANGCHAIN] Error: {e}")
+        except Exception:
             return self._fallback_extraction(resume_text, retrieved_skills)
     
     async def extract_with_retrieval_qa(
@@ -233,7 +222,6 @@ Return ONLY valid JSON with this structure:
         """Save vector store to disk for reuse"""
         if self.vector_store:
             self.vector_store.save_local(path)
-            print(f"💾 [LANGCHAIN] Vector store saved to {path}")
     
     def load_vector_store(self, path: str = "./skill_vectorstore"):
         """Load pre-built vector store from disk"""
@@ -243,10 +231,8 @@ Return ONLY valid JSON with this structure:
                 self.embeddings,
                 allow_dangerous_deserialization=True
             )
-            print(f"📂 [LANGCHAIN] Vector store loaded from {path}")
             return True
-        except Exception as e:
-            print(f"⚠️ [LANGCHAIN] Could not load vector store: {e}")
+        except Exception:
             return False
 
 
@@ -290,8 +276,6 @@ class LangChainAdvancedExtractor:
         keywords_response = self.llm.invoke(keyword_prompt.format(resume=resume_text))
         keywords = keywords_response.content
         
-        print(f"🔑 [STEP 1] Keywords: {keywords[:100]}...")
-        
         # Step 2: Semantic retrieval
         vector_store = FAISS.from_documents(
             [Document(page_content=f"{s['name']} {s.get('description', '')}") 
@@ -301,8 +285,6 @@ class LangChainAdvancedExtractor:
         
         relevant_skills = vector_store.similarity_search(keywords, k=15)
         skill_names = [doc.page_content.split()[0] for doc in relevant_skills]
-        
-        print(f"🔍 [STEP 2] Retrieved: {skill_names}")
         
         # Step 3: Validation and enrichment
         validation_prompt = PromptTemplate(

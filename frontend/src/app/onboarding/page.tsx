@@ -11,7 +11,7 @@ import { CareerRole } from '@/lib/types';
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { userData, refreshUserData } = useAuth();
+  const { userData, token, refreshUserData } = useAuth();
   const [step, setStep] = useState(1);
   const totalSteps = 4;
 
@@ -88,7 +88,7 @@ export default function OnboardingPage() {
         target_role: targetRole,
         available_hours_per_week: availableHours,
         interests: interests
-      });
+      }, token || '');
 
       await refreshUserData();
       

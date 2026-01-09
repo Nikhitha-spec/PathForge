@@ -10,7 +10,7 @@ import { Roadmap } from '@/lib/types';
 import { FaPlus, FaRocket, FaClock, FaSearch, FaTrash, FaDownload, FaShare } from 'react-icons/fa';
 
 export default function RoadmapPage() {
-  const { user, userData, loading } = useAuth();
+  const { user, userData, loading, token } = useAuth();
   const router = useRouter();
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>([]);
   const [loadingRoadmaps, setLoadingRoadmaps] = useState(true);
@@ -35,7 +35,8 @@ export default function RoadmapPage() {
     try {
       setLoadingRoadmaps(true);
       const data = await roadmapAPI.getUserRoadmaps(
-        userData!._id, 
+        userData!._id,
+        token || '',
         searchTerm || undefined,
         statusFilter !== 'all' ? statusFilter : undefined,
         sortBy
@@ -57,7 +58,7 @@ export default function RoadmapPage() {
 
     try {
       setDeletingId(roadmapId);
-      await roadmapAPI.deleteRoadmap(roadmapId);
+      await roadmapAPI.deleteRoadmap(roadmapId, token || '');
       setRoadmaps(roadmaps.filter(r => r._id !== roadmapId));
     } catch (error) {
       console.error('Error deleting roadmap:', error);

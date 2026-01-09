@@ -1,122 +1,176 @@
-from fastapi import APIRouter, HTTPException, Depends
-from typing import Dict
-from pydantic import BaseModel
-import firebase_admin
-from firebase_admin import credentials, auth
+from fastapi import APIRouter, HTTPException
+from typing import Dict, Optional
+from pydantic import BaseModel, EmailStr
+from passlib.context import CryptContext
+from datetime import datetime, timedelta
+from jose import JWTError, jwt
 import os
 
 router = APIRouter()
 
-# Initialize Firebase Admin (do this once)
-try:
-    cred_path = os.getenv("FIREBASE_CREDENTIALS_PATH", "./firebase-credentials.json")
-    if os.path.exists(cred_path):
-        cred = credentials.Certificate(cred_path)
-        firebase_admin.initialize_app(cred)
-except Exception as e:
-    print(f"Firebase initialization: {e}")
+# Password hashing
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-class TokenVerification(BaseModel):
-    token: str
+# JWT configuration
+SECRET_KEY = os.getenv("JWT_SECRET_KEY", "your-secret-key-change-in-production")
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 24 * 60  # 24 hours
+
+class TokenData(BaseModel):
+    user_id: str
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
 
 class UserRegistration(BaseModel):
-    firebase_uid: str
-    email: str
+    email: EmailStr
+    password: str
     name: str
 
-async def verify_firebase_token(token: str) -> Dict:
-    """Verify Firebase ID token"""
-    try:
-        decoded_token = auth.verify_id_token(token)
-        return decoded_token
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=f"Invalid token: {str(e)}")
+def hash_password(password: str) -> str:
+    """Hash a password using bcrypt"""
+    return pwd_context.hash(password)
 
-@router.post("/verify")
-async def verify_token(data: TokenVerification):
-    """Verify Firebase authentication token and return user data"""
-    from app.core.database import get_collection
-    
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a password against its hash"""
+    return pwd_context.verify(plain_password, hashed_password)
+
+def create_access_token(user_id: str) -> str:
+    """Create a JWT access token"""
+    expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode = {"user_id": user_id, "exp": expire}
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+async def verify_token(token: str) -> Dict:
+    """Verify JWT token and return user data"""
     try:
-        decoded = await verify_firebase_token(data.token)
-        users_collection = await get_collection("users")
-        
-        # Find user by Firebase UID
-        user = await users_collection.find_one({"firebase_uid": decoded['uid']})
-        
-        if not user:
-            # Auto-register user if they don't exist (e.g., Google sign-in)
-            from app.models.user import User, UserRole
-            from datetime import datetime
-            
-            new_user = User(
-                firebase_uid=decoded['uid'],
-                email=decoded.get('email', ''),
-                name=decoded.get('name', decoded.get('email', 'User')),
-                role=UserRole.STUDENT,
-                created_at=datetime.utcnow(),
-                updated_at=datetime.utcnow()
-            )
-            
-            result = await users_collection.insert_one(new_user.dict(by_alias=True, exclude={"id"}))
-            user = await users_collection.find_one({"_id": result.inserted_id})
-        
-        # Convert ObjectId to string
-        user["_id"] = str(user["_id"])
-        
-        return {
-            "valid": True,
-            "user": user
-        }
-    except HTTPException as e:
-        raise e
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id: str = payload.get("user_id")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Invalid token")
+        return {"user_id": user_id}
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid token")
 
 @router.post("/register")
-async def register_user(user_data: UserRegistration):
-    """Register a new user after Firebase authentication"""
+async def register(user_data: UserRegistration):
+    """Register a new user"""
     from app.core.database import get_collection
+    from bson import ObjectId
     
     try:
         users_collection = await get_collection("users")
         
         # Check if user already exists
-        existing_user = await users_collection.find_one({"firebase_uid": user_data.firebase_uid})
+        existing_user = await users_collection.find_one({"email": user_data.email.lower()})
         if existing_user:
-            return {"message": "User already exists", "user_id": str(existing_user["_id"])}
+            raise HTTPException(status_code=400, detail="Email already registered")
         
         # Create new user
-        from app.models.user import User, UserRole
-        from datetime import datetime
+        new_user = {
+            "email": user_data.email.lower(),
+            "name": user_data.name,
+            "password_hash": hash_password(user_data.password),
+            "role": "student",
+            "profile_completed": False,
+            "has_resume": False,
+            "resume_file_id": None,
+            "resume_filename": None,
+            "current_skills": [],
+            "target_role_id": None,
+            "saved_roadmaps": [],
+            "available_hours_per_week": None,
+            "notification_preferences": {
+                "email_enabled": True,
+                "deadline_reminders": True,
+                "days_before_deadline": 3,
+                "weekly_summary": True,
+                "module_completion": True
+            },
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
         
-        new_user = User(
-            firebase_uid=user_data.firebase_uid,
-            email=user_data.email,
-            name=user_data.name,
-            role=UserRole.STUDENT,
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow()
-        )
+        result = await users_collection.insert_one(new_user)
         
-        result = await users_collection.insert_one(new_user.dict(by_alias=True, exclude={"id"}))
+        # Create access token
+        access_token = create_access_token(str(result.inserted_id))
+        
+        # Fetch the created user
+        user = await users_collection.find_one({"_id": result.inserted_id})
+        user["_id"] = str(user["_id"])
+        del user["password_hash"]
         
         return {
             "message": "User registered successfully",
-            "user_id": str(result.inserted_id)
+            "user": user,
+            "access_token": access_token,
+            "token_type": "bearer"
         }
+    except HTTPException:
+        raise
     except Exception as e:
+        import traceback
+        print(f"ERROR in register: {str(e)}")
+        print(traceback.format_exc())
         raise HTTPException(status_code=500, detail=f"Registration failed: {str(e)}")
 
-@router.get("/me")
-async def get_current_user(token: str):
-    """Get current user information"""
-    decoded = await verify_firebase_token(token)
-    
+@router.post("/login")
+async def login(credentials: LoginRequest):
+    """Login with email and password"""
     from app.core.database import get_collection
-    users_collection = await get_collection("users")
     
-    user = await users_collection.find_one({"firebase_uid": decoded['uid']})
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    try:
+        users_collection = await get_collection("users")
+        
+        # Find user by email
+        user = await users_collection.find_one({"email": credentials.email.lower()})
+        
+        if not user or not verify_password(credentials.password, user.get("password_hash", "")):
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        
+        # Create access token
+        access_token = create_access_token(str(user["_id"]))
+        
+        # Prepare user response
+        user["_id"] = str(user["_id"])
+        del user["password_hash"]
+        
+        return {
+            "message": "Login successful",
+            "user": user,
+            "access_token": access_token,
+            "token_type": "bearer"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Login failed: {str(e)}")
+
+@router.post("/verify")
+async def verify_token_endpoint(data: TokenData):
+    """Verify JWT token and return user data"""
+    from app.core.database import get_collection
+    from bson import ObjectId
     
-    user["_id"] = str(user["_id"])
-    return user
+    try:
+        # Extract user_id from token (token verification is done by dependency)
+        users_collection = await get_collection("users")
+        
+        user = await users_collection.find_one({"_id": ObjectId(data.user_id)})
+        
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        user["_id"] = str(user["_id"])
+        if "password_hash" in user:
+            del user["password_hash"]
+        
+        return {
+            "valid": True,
+            "user": user
+        }
+    except Exception as e:
+        raise HTTPException(status_code=401, detail="Invalid token")

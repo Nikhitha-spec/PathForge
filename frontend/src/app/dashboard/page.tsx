@@ -18,7 +18,7 @@ interface Achievement {
 }
 
 export default function DashboardPage() {
-  const { user, userData, loading } = useAuth();
+  const { user, userData, loading, token } = useAuth();
   const router = useRouter();
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>([]);
   const [loadingRoadmaps, setLoadingRoadmaps] = useState(true);
@@ -117,7 +117,7 @@ export default function DashboardPage() {
   const fetchRoadmaps = async () => {
     try {
       if (!userData) return;
-      const data = await roadmapAPI.getUserRoadmaps(userData._id);
+      const data = await roadmapAPI.getUserRoadmaps(userData._id, token || '');
       // Backend now returns an array of roadmaps
       const roadsToSet = Array.isArray(data) ? data : [];
       setRoadmaps(roadsToSet);
@@ -152,6 +152,19 @@ export default function DashboardPage() {
     0
   );
   const progressPercentage = totalModules > 0 ? (completedModules / totalModules) * 100 : 0;
+
+  // Debug logging
+  console.log('Dashboard Progress Debug:', {
+    totalModules,
+    completedModules,
+    progressPercentage,
+    roadsCount: roadmaps.length,
+    roadmaps: roadmaps.map(r => ({
+      title: r.title,
+      moduleCount: r.modules?.length,
+      completedCount: r.modules?.filter(m => m.completed).length
+    }))
+  });
 
   return (
     <>

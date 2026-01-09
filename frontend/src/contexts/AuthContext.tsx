@@ -1,26 +1,16 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { 
-  User as FirebaseUser,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-  GoogleAuthProvider,
-  signInWithPopup
-} from 'firebase/auth';
-import { auth } from '@/lib/firebase';
 import { authAPI, userAPI } from '@/lib/api';
 import { User } from '@/lib/types';
 
 interface AuthContextType {
-  user: FirebaseUser | null;
+  user: User | null;
   userData: User | null;
   loading: boolean;
+  token: string | null;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   refreshUserData: () => Promise<void>;
 }
@@ -28,75 +18,98 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [userData, setUserData] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchUserData = async (firebaseUser: FirebaseUser) => {
+  // Load token from localStorage on mount
+  useEffect(() => {
+    const storedToken = localStorage.getItem('auth_token');
+    if (storedToken) {
+      setToken(storedToken);
+      fetchUserData(storedToken);
+    } else {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchUserData = async (authToken: string) => {
     try {
-      const token = await firebaseUser.getIdToken();
-      const response = await authAPI.verifyToken(token);
-      setUserData(response.user);
+      const response = await fetch('http://127.0.0.1:8000/api/auth/verify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`
+        },
+        body: JSON.stringify({ token: authToken })
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setUserData(data.user);
+        setUser(data.user);
+      } else {
+        localStorage.removeItem('auth_token');
+        setToken(null);
+        setUser(null);
+        setUserData(null);
+      }
     } catch (error) {
-      console.error('Error fetching user data:', error);
+      localStorage.removeItem('auth_token');
+      setToken(null);
+      setUser(null);
       setUserData(null);
+    } finally {
+      setLoading(false);
     }
   };
 
   const refreshUserData = async () => {
-    if (user) {
-      await fetchUserData(user);
+    if (token) {
+      await fetchUserData(token);
     }
   };
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setUser(firebaseUser);
-      if (firebaseUser) {
-        await fetchUserData(firebaseUser);
-      } else {
-        setUserData(null);
-      }
-      setLoading(false);
-    });
-
-    return unsubscribe;
-  }, []);
-
   const register = async (email: string, password: string, name: string) => {
-    // Create user in Firebase
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    console.log('📋 Registering user:', email);
+    const response = await authAPI.register({ email, password, name });
+    console.log('✅ Registration successful, received token:', response.access_token ? `${response.access_token.substring(0, 20)}...` : 'NONE');
     
-    // Register user in backend with Firebase UID
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        firebase_uid: userCredential.user.uid,
-        email: email,
-        name: name,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to register user in backend');
-    }
-
-    // Fetch user data
-    await fetchUserData(userCredential.user);
+    // Store token
+    localStorage.setItem('auth_token', response.access_token);
+    console.log('💾 Token saved to localStorage');
+    setToken(response.access_token);
+    console.log('📝 Token state updated');
+    
+    // Set user data
+    setUser(response.user);
+    setUserData(response.user);
+    console.log('👤 User data set:', response.user.email);
   };
 
   const login = async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email, password);
-  };
-
-  const loginWithGoogle = async () => {
-    const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
+    console.log('🔐 Logging in user:', email);
+    const response = await authAPI.login({ email, password });
+    console.log('✅ Login successful, received token:', response.access_token ? `${response.access_token.substring(0, 20)}...` : 'NONE');
+    
+    // Store token
+    localStorage.setItem('auth_token', response.access_token);
+    console.log('💾 Token saved to localStorage');
+    setToken(response.access_token);
+    console.log('📝 Token state updated');
+    
+    // Set user data
+    setUser(response.user);
+    setUserData(response.user);
+    console.log('👤 User data set:', response.user.email);
   };
 
   const logout = async () => {
-    await signOut(auth);
+    // Clear token and user data
+    localStorage.removeItem('auth_token');
+    setToken(null);
+    setUser(null);
     setUserData(null);
   };
 
@@ -105,10 +118,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{ 
         user, 
         userData, 
-        loading, 
+        loading,
+        token,
         login, 
         register, 
-        loginWithGoogle, 
         logout,
         refreshUserData 
       }}
