@@ -5,6 +5,8 @@ import { Container, Row, Col, Card, Button, Badge, Spinner } from 'react-bootstr
 import { Book, Clock, Award, TrendingUp, Copy } from 'react-feather';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
+import { useAuth } from '@/contexts/AuthContext';
+import { roadmapAPI } from '@/lib/api';
 
 interface RoadmapTemplate {
   _id: string;
@@ -18,6 +20,7 @@ interface RoadmapTemplate {
 
 export default function RoadmapTemplatesPage() {
   const router = useRouter();
+  const { token, user } = useAuth();
   const [templates, setTemplates] = useState<RoadmapTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [cloning, setCloning] = useState<string | null>(null);
@@ -45,23 +48,11 @@ export default function RoadmapTemplatesPage() {
   }, [selectedCategory]);
 
   const fetchTemplates = async () => {
+    if (!token) return;
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const url = selectedCategory === 'all' 
-        ? 'http://localhost:8000/api/roadmaps/templates'
-        : `http://localhost:8000/api/roadmaps/templates?category=${selectedCategory}`;
-        
-      const response = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setTemplates(data);
-      }
+      const data = await roadmapAPI.getTemplates(token, selectedCategory);
+      setTemplates(data);
     } catch (error) {
       console.error('Error fetching templates:', error);
     } finally {
@@ -70,26 +61,15 @@ export default function RoadmapTemplatesPage() {
   };
 
   const handleCloneTemplate = async (templateId: string) => {
+    if (!user || !token) {
+      alert('Please log in to start a roadmap');
+      return;
+    }
+
     try {
       setCloning(templateId);
-      const token = localStorage.getItem('token');
-      const userId = localStorage.getItem('userId');
-
-      const response = await fetch(
-        `http://localhost:8000/api/roadmaps/templates/${templateId}/clone?user_id=${userId}`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        router.push(`/roadmap/${data._id}`);
-      }
+      const data = await roadmapAPI.cloneTemplate(templateId, user._id, token);
+      router.push(`/roadmap/${data._id || data.roadmap_id}`);
     } catch (error) {
       console.error('Error cloning template:', error);
     } finally {

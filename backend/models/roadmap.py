@@ -40,6 +40,10 @@ class Module(BaseModel):
     estimated_total_hours: float
     week_number: int  # Which week this module belongs to
     order: int
+    concepts: List[dict] = [] # {title: str, explanation: str, code_snippet: Optional[str]}
+    learning_outcomes: List[str] = []
+    practice_tasks: List[str] = []
+    mini_project: Optional[str] = None
     is_completed: bool = False
     completion_percentage: float = 0.0
 

@@ -1,0 +1,14 @@
+
+    Jane Doe
+    Python Developer
+    
+    Summary:
+    Experienced developer with 5 years in Python, FastAPI, and React.
+    
+    Skills:
+    - Python
+    - FastAPI
+    - React.js
+    - MongoDB
+    - Docker
+    

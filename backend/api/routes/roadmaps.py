@@ -138,6 +138,10 @@ async def generate_roadmap(request: GenerateRoadmapRequest):
                 estimated_total_hours=module_hours,
                 week_number=current_week,
                 order=idx,
+                concepts=module_data.get("concepts", []),
+                learning_outcomes=module_data.get("learning_outcomes", []),
+                practice_tasks=module_data.get("practice_tasks", []),
+                mini_project=module_data.get("mini_project"),
                 is_completed=False
             )
             modules.append(module)
@@ -434,6 +438,70 @@ async def skip_resource(roadmap_id: str, module_id: str, resource_id: str):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/{roadmap_id}/skip-module")
+async def skip_module(roadmap_id: str, module_id: str):
+    """Mark all resources in a module as skipped"""
+    try:
+        from bson import ObjectId
+        roadmaps_collection = await get_collection("roadmaps")
+        roadmap = await roadmaps_collection.find_one({"_id": ObjectId(roadmap_id)})
+        if not roadmap:
+            raise HTTPException(status_code=404, detail="Roadmap not found")
+            
+        updated = False
+        for module in roadmap["modules"]:
+            if module["id"] == module_id:
+                for resource in module["resources"]:
+                    if resource["status"] not in ["completed", "skipped"]:
+                        resource["status"] = "skipped"
+                        resource["skipped_at"] = datetime.utcnow()
+                updated = True
+                break
+                
+        if not updated:
+            raise HTTPException(status_code=404, detail="Module not found")
+            
+        # Recalculate progress
+        newly_completed_modules = await recalculate_progress(roadmaps_collection, roadmap)
+        
+        # Generate summaries
+        module_summaries = []
+        if newly_completed_modules:
+            for completed_module_id in newly_completed_modules:
+                for module in roadmap["modules"]:
+                    if module["id"] == completed_module_id:
+                        total_time = sum(r.get("time_spent_seconds", 0) for r in module["resources"]) / 3600
+                        completed_count = sum(1 for r in module["resources"] if r["status"] == "completed")
+                        skipped_count = sum(1 for r in module["resources"] if r["status"] == "skipped")
+                        summary = await ai_service.generate_module_summary(
+                            module_data=module,
+                            user_progress={
+                                "time_spent_hours": round(total_time, 1),
+                                "resources_completed": completed_count,
+                                "resources_skipped": skipped_count
+                            }
+                        )
+                        module["completion_summary"] = summary
+                        module["summary_generated_at"] = datetime.utcnow()
+                        module_summaries.append({
+                            "module_id": module["id"],
+                            "module_title": module["title"],
+                            "summary": summary
+                        })
+        
+        # Save updated roadmap
+        roadmap_to_save = {k: v for k, v in roadmap.items() if k != '_id'}
+        await roadmaps_collection.update_one({"_id": ObjectId(roadmap_id)}, {"$set": roadmap_to_save})
+        
+        return {
+            "message": "Module skipped successfully",
+            "module_summaries": module_summaries
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 @router.get("/{user_id}/module-summary/{module_id}")
 async def get_module_summary(user_id: str, module_id: str):
     """Get summary after completing a module"""
@@ -527,22 +595,81 @@ async def recalculate_progress(collection, roadmap):
     # (completed, unlocked, or in_progress)
     highest_accessible = 0
     for idx, module in enumerate(roadmap["modules"]):
-        if module.get("is_completed") or (module["resources"] and module["resources"][0]["status"] in ["unlocked", "in_progress", "completed", "skipped"]):
+        is_accessible = any(r["status"] != "locked" for r in module["resources"])
+        if is_accessible:
             highest_accessible = idx
-    roadmap["current_module_index"] = highest_accessible
+            
     progress = (completed_resources / total_resources * 100) if total_resources > 0 else 0
-    return completed_module_ids  # Return newly completed modules
+    
+    # Update the database with new progress
     await collection.update_one(
         {"_id": roadmap["_id"]},
         {
             "$set": {
                 "modules": roadmap["modules"],
-                "current_module_index": roadmap.get("current_module_index", current_module_index),
+                "current_module_index": highest_accessible,
                 "progress_percentage": round(progress, 2),
                 "updated_at": datetime.utcnow()
             }
         }
     )
+    
+    # Sync skills to user profile if modules were completed
+    if completed_module_ids:
+        try:
+            await sync_user_skills(roadmap["user_id"], roadmap, completed_module_ids)
+        except Exception as e:
+            print(f"⚠️ [SKILL SYNC] Failed to sync skills: {str(e)}")
+    
+    return completed_module_ids  # Return newly completed modules
+
+async def sync_user_skills(user_id: str, roadmap: dict, completed_module_ids: list):
+    """Add skills from completed modules to user profile"""
+    from database.connection import get_collection
+    from bson import ObjectId
+    users_collection = await get_collection("users")
+    skills_collection = await get_collection("skills")
+    
+    user = await users_collection.find_one({"_id": ObjectId(user_id)})
+    if not user:
+        return
+    
+    current_skills = user.get("current_skills", [])
+    current_skill_ids = {str(s["skill_id"]) for s in current_skills if "skill_id" in s}
+    
+    new_skills_to_add = []
+    
+    for module_id in completed_module_ids:
+        module = next((m for m in roadmap["modules"] if m["id"] == module_id), None)
+        if not module:
+            continue
+            
+        skills_covered = module.get("skills_covered", [])
+        for skill_name in skills_covered:
+            # Find skill ID for this name
+            skill_doc = await skills_collection.find_one({"name": {"$regex": f"^{skill_name}$", "$options": "i"}})
+            if skill_doc:
+                skill_id = str(skill_doc["_id"])
+                if skill_id not in current_skill_ids:
+                    new_skills_to_add.append({
+                        "skill_id": skill_id,
+                        "proficiency": "Intermediate", # Default for learned skill
+                        "added_at": datetime.utcnow(),
+                        "name": skill_doc.get("name"),
+                        "category": skill_doc.get("category", "General")
+                    })
+                    current_skill_ids.add(skill_id)
+    
+    if new_skills_to_add:
+        print(f"✨ [SKILL SYNC] Adding {len(new_skills_to_add)} new skills to user {user_id}")
+        await users_collection.update_one(
+            {"_id": ObjectId(user_id)},
+            {
+                "$push": {"current_skills": {"$each": new_skills_to_add}},
+                "$set": {"updated_at": datetime.utcnow()}
+            }
+        )
+
 @router.post("/{roadmap_id}/open-resource")
 async def open_resource(roadmap_id: str, module_id: str, resource_id: str):
     """Mark resource as opened and start time tracking"""
@@ -554,7 +681,7 @@ async def open_resource(roadmap_id: str, module_id: str, resource_id: str):
         roadmaps_collection = await get_collection("roadmaps")
         roadmap = await roadmaps_collection.find_one({"_id": ObjectId(roadmap_id)})
         if not roadmap:
-            resource_logger.error(f"Roadmap not found for user {user_id}")
+            resource_logger.error(f"Roadmap not found: {roadmap_id}")
             raise HTTPException(status_code=404, detail="Roadmap not found")
         # Find and update the resource
         updated = False

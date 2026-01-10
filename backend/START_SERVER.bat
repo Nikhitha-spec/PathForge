@@ -11,7 +11,11 @@ echo.
 
 REM Step 1: Navigate to backend directory
 echo [1/4] Navigating to backend directory...
-cd /d D:\projects\PATHFORGE1\backend
+if exist "main.py" (
+    echo Current directory is backend.
+) else if exist "backend\main.py" (
+    cd backend
+)
 
 REM Step 2: Activate virtual environment
 echo [2/4] Activating Python virtual environment...

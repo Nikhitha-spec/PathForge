@@ -12,13 +12,35 @@
   --text-primary: #111827;
   --text-secondary: #6b7280;
   --border-color: #e5e7eb;
+  --bg-body: #f3f4f6;
+  --bg-surface: #ffffff;
+  --bg-surface-soft: #f9fafb;
+  --bg-input: #ffffff;
+  --bg-navbar: #ffffff;
+  --bg-gradient: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+  --shadow-color: rgba(0, 0, 0, 0.1);
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px -1px var(--shadow-color);
+  --shadow-lg: 0 10px 15px -3px var(--shadow-color);
+  --shadow-xl: 0 20px 25px -5px var(--shadow-color);
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 16px;
+}
+
+[data-theme='dark'] {
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --border-color: #334155;
+  --bg-body: #0f172a;
+  --bg-surface: #1e293b;
+  --bg-surface-soft: #1e293b;
+  --bg-input: #1e293b;
+  --bg-navbar: #0f172a;
+  --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  --light-color: #1e293b;
+  --dark-color: #f8fafc;
+  --shadow-color: rgba(0, 0, 0, 0.4);
 }
 
 * {
@@ -37,13 +59,19 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+  background: var(--bg-gradient);
+  background-attachment: fixed;
   color: var(--text-primary);
   line-height: 1.6;
 }
 
 /* Typography */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 1rem;
@@ -131,7 +159,7 @@ a:hover {
 .btn-outline-secondary {
   border: 2px solid var(--border-color) !important;
   color: var(--text-secondary) !important;
-  background: white;
+  background: var(--bg-surface);
 }
 
 .btn-outline-secondary:hover {
@@ -155,7 +183,7 @@ a:hover {
 .card {
   border: none;
   border-radius: var(--radius-lg);
-  background: white;
+  background: var(--bg-surface);
   box-shadow: var(--shadow-sm);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden;
@@ -187,7 +215,8 @@ a:hover {
   padding: 0.75rem 1rem;
   font-size: 0.95rem;
   transition: all 0.2s ease;
-  background: white;
+  background: var(--bg-input);
+  color: var(--text-primary);
 }
 
 .form-control:focus,
@@ -284,7 +313,7 @@ a:hover {
 
 /* Navbar */
 .navbar {
-  background: white;
+  background: var(--bg-navbar);
   box-shadow: var(--shadow-sm);
   border-bottom: 1px solid var(--border-color);
   padding: 1rem 0;
@@ -361,7 +390,7 @@ a:hover {
   z-index: 0;
 }
 
-.bg-gradient > * {
+.bg-gradient>* {
   position: relative;
   z-index: 1;
 }
@@ -392,7 +421,7 @@ a:hover {
   border-radius: var(--radius-lg);
   border: 2px solid var(--border-color);
   padding: 1.5rem;
-  background: white;
+  background: var(--bg-surface);
 }
 
 .skill-card:hover {
@@ -427,7 +456,7 @@ a:hover {
 }
 
 .accordion-button {
-  background: white;
+  background: var(--bg-surface);
   border: none;
   color: var(--text-primary);
   font-weight: 600;
@@ -453,7 +482,7 @@ a:hover {
 
 .accordion-body {
   padding: 1.5rem;
-  background: white;
+  background: var(--bg-surface);
   border: none;
 }
 
@@ -508,20 +537,20 @@ a:hover {
   h1 {
     font-size: 2rem;
   }
-  
+
   h2 {
     font-size: 1.5rem;
   }
-  
+
   .card {
     margin-bottom: 1rem;
   }
-  
+
   .btn {
     padding: 0.5rem 1rem;
     font-size: 0.9rem;
   }
-  
+
   .container {
     padding-left: 1rem;
     padding-right: 1rem;
@@ -532,11 +561,11 @@ a:hover {
   h1 {
     font-size: 1.75rem;
   }
-  
+
   h2 {
     font-size: 1.25rem;
   }
-  
+
   .btn {
     width: 100%;
     margin-bottom: 0.5rem;
@@ -564,13 +593,46 @@ a:hover {
   color: var(--text-secondary) !important;
 }
 
+.nav-link {
+  color: var(--text-secondary) !important;
+  transition: color 0.2s ease;
+}
+
+.nav-link:hover {
+  color: var(--primary-color) !important;
+}
+
+.navbar-nav .nav-link.active {
+  color: var(--primary-color) !important;
+}
+
+.card-title {
+  color: var(--text-primary) !important;
+}
+
+.card-text {
+  color: var(--text-secondary) !important;
+}
+
+.text-dark {
+  color: var(--text-primary) !important;
+}
+
+.text-light {
+  color: var(--text-secondary) !important;
+}
+
 .bg-light {
-  background: var(--light-color) !important;
+  background: var(--bg-surface-soft) !important;
+}
+
+.bg-white {
+  background-color: var(--bg-surface) !important;
 }
 
 .bg-dark {
   background: var(--dark-color) !important;
-  color: white;
+  color: var(--light-color) !important;
 }
 
 .border {
@@ -616,6 +678,7 @@ a:hover {
 .gap-4 {
   gap: 2rem;
 }
+
 /* ============================================
    GAMIFICATION STYLES - Growth UI
    ============================================ */
@@ -644,9 +707,12 @@ a:hover {
 }
 
 @keyframes levelPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
   }
+
   50% {
     transform: scale(1.05);
   }
@@ -657,7 +723,7 @@ a:hover {
   border: 2px solid var(--border-color);
   border-radius: var(--radius-lg);
   transition: all 0.3s ease;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.8) 100%);
+  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-surface-soft) 100%);
   backdrop-filter: blur(10px);
 }
 
@@ -678,8 +744,13 @@ a:hover {
 }
 
 @keyframes rotate {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .xp-bar {
@@ -703,8 +774,15 @@ a:hover {
 }
 
 @keyframes bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
 }
 
 /* Stat Cards - Improved */
@@ -713,11 +791,15 @@ a:hover {
   border-radius: var(--radius-lg);
   padding: 2rem 1.5rem;
   text-align: center;
-  background: linear-gradient(135deg, var(--light-color) 0%, rgba(255, 255, 255, 0.6) 100%);
-  border: 2px solid var(--border-color);
+  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-surface-soft) 100%);
+  border: 1px solid var(--border-color);
   transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   position: relative;
   overflow: hidden;
+}
+
+[data-theme='dark'] .stat-card {
+  border-color: rgba(99, 102, 241, 0.2);
 }
 
 .stat-card::before {
@@ -768,7 +850,7 @@ a:hover {
 .progress-card {
   border: 2px solid var(--border-color);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, var(--light-color) 0%, rgba(255, 255, 255, 0.5) 100%);
+  background: linear-gradient(135deg, var(--bg-surface-soft) 0%, var(--bg-surface) 100%);
   transition: all 0.3s ease;
 }
 
@@ -784,9 +866,12 @@ a:hover {
 }
 
 @keyframes progressGlow {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
   }
+
   50% {
     box-shadow: 0 0 30px rgba(99, 102, 241, 0.8);
   }
@@ -794,10 +879,10 @@ a:hover {
 
 /* Achievement Cards */
 .achievement-card {
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  background: linear-gradient(135deg, var(--light-color) 0%, rgba(255, 255, 255, 0.8) 100%);
+  background: linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-surface-soft) 100%);
   position: relative;
   overflow: hidden;
 }
@@ -859,10 +944,13 @@ a:hover {
 }
 
 @keyframes achievementGlow {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
     transform: scale(1);
   }
+
   50% {
     box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
     transform: scale(1.05);
@@ -875,9 +963,11 @@ a:hover {
     opacity: 0;
     transform: scale(0.8) rotateZ(-10deg);
   }
+
   50% {
     transform: scale(1.1) rotateZ(5deg);
   }
+
   100% {
     opacity: 1;
     transform: scale(1) rotateZ(0);
@@ -894,9 +984,11 @@ a:hover {
     transform: translateY(0) scale(1);
     opacity: 1;
   }
+
   50% {
     transform: translateY(-20px) scale(1.1);
   }
+
   100% {
     transform: translateY(-40px) scale(0.8);
     opacity: 0;
@@ -915,7 +1007,7 @@ a:hover {
   transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--light-color) 0%, rgba(255, 255, 255, 0.8) 100%);
+  background: linear-gradient(135deg, var(--bg-surface-soft) 0%, var(--bg-surface) 100%);
 }
 
 .roadmap-card::before {
@@ -959,4 +1051,177 @@ a:hover {
   background: linear-gradient(90deg, var(--color-primary) 0%, var(--secondary-color) 100%);
   border-radius: 5px;
   box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+}
+
+.hover-bg-light:hover {
+  background-color: var(--light-color) !important;
+}
+
+/* Smooth Transitions */
+body,
+.card,
+.navbar,
+.accordion-button,
+.accordion-body,
+.btn,
+.form-control,
+.nav-link,
+.stat-card,
+.achievement-card,
+.roadmap-card {
+  transition: background-color 0.3s ease, background 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
+}
+
+/* ============================================
+   ROADMAP LEARNING INTERFACE - Premium Styles
+   ============================================ */
+
+/* Theme-aware sidebar */
+.sidebar-container {
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+[data-theme='dark'] .sidebar-container {
+  background-color: #0f172a !important;
+  /* Deeper dark for sidebar */
+  border-color: #1e293b !important;
+}
+
+.sidebar-accordion-header .accordion-button {
+  transition: all 0.2s ease;
+}
+
+[data-theme='dark'] .sidebar-accordion-header .accordion-button {
+  background-color: transparent !important;
+  color: var(--text-primary) !important;
+}
+
+[data-theme='dark'] .sidebar-accordion-header .accordion-button:not(.collapsed) {
+  background-color: rgba(99, 102, 241, 0.1) !important;
+  color: var(--primary-light) !important;
+}
+
+/* Hover effects for resources */
+.hover-bg-light:hover {
+  background-color: var(--bg-surface-soft);
+}
+
+[data-theme='dark'] .hover-bg-light:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Code Snippets Premium Look */
+[data-theme='dark'] .bg-dark {
+  background-color: #020617 !important;
+  border: 1px solid #1e293b;
+}
+
+/* Glassmorphism for specific UI elements */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+[data-theme='dark'] .glass-panel {
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Smooth Scrolling for Player */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 10px;
+}
+
+[data-theme='dark'] .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+/* Premium Badge Transitions */
+.badge {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Premium Roadmap Styles */
+.sidebar-container {
+  transition: all 0.3s ease;
+}
+
+.hover-bg-light:hover {
+  background-color: var(--bg-body) !important;
+  transition: background-color 0.2s ease;
+}
+
+.x-small {
+  font-size: 0.75rem;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.module-header-gradient {
+  background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.module-header-gradient::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.15) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+[data-theme='dark'] .module-header-gradient {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+}
+
+[data-theme='dark'] .hover-bg-light:hover {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* Resource Player Z-index fix */
+.z-index-1 {
+  z-index: 10;
+}
+
+/* Sidebar Tab Pulse Effect on Active */
+.sidebar-container .btn-white.shadow-sm {
+  position: relative;
+}
+
+.sidebar-container .btn-white.shadow-sm::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--primary-color);
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
 }

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { FaUpload, FaChartLine, FaRocket, FaGraduationCap, FaFileAlt, FaFire, FaStar, FaTrophy, FaLightbulb } from 'react-icons/fa';
 import Header from '@/components/Header';
+import ResumeUpload from '@/components/ResumeUpload';
 import { roadmapAPI, skillsAPI } from '@/lib/api';
 import { Roadmap } from '@/lib/types';
 
@@ -18,7 +19,7 @@ interface Achievement {
 }
 
 export default function DashboardPage() {
-  const { user, userData, loading, token } = useAuth();
+  const { user, userData, loading, token, refreshUserData } = useAuth();
   const router = useRouter();
   const [roadmaps, setRoadmaps] = useState<Roadmap[]>([]);
   const [loadingRoadmaps, setLoadingRoadmaps] = useState(true);
@@ -45,7 +46,7 @@ export default function DashboardPage() {
     // Calculate XP based on completed resources
     let totalXp = 0;
     let completedResources = 0;
-    
+
     roadmaps.forEach(r => {
       r.modules?.forEach(m => {
         // Count completed module
@@ -64,7 +65,7 @@ export default function DashboardPage() {
         });
       });
     });
-    
+
     setXp(totalXp);
     setLevel(Math.floor(totalXp / 500) + 1);
     setStreak(Math.min(completedResources, 7)); // Max 7-day streak shown
@@ -98,8 +99,8 @@ export default function DashboardPage() {
         name: 'Fast Learner',
         description: 'Complete 10 resources',
         icon: '⚡',
-        unlocked: roadmaps.reduce((sum, r) => 
-          sum + (r.modules?.reduce((s, m) => 
+        unlocked: roadmaps.reduce((sum, r) =>
+          sum + (r.modules?.reduce((s, m) =>
             s + (m.resources?.filter(res => (res as any).is_completed)?.length || 0), 0) || 0), 0) >= 10
       },
       {
@@ -110,7 +111,7 @@ export default function DashboardPage() {
         unlocked: false // Will be tracked separately
       }
     ];
-    
+
     setAchievements(newAchievements);
   };
 
@@ -121,7 +122,7 @@ export default function DashboardPage() {
       // Backend now returns an array of roadmaps
       const roadsToSet = Array.isArray(data) ? data : [];
       setRoadmaps(roadsToSet);
-      
+
       // Recalculate stats with new roadmap data
       setTimeout(() => {
         calculateGameStats();
@@ -197,8 +198,8 @@ export default function DashboardPage() {
                 <div className="flex-grow-1 ms-3">
                   <h6 className="mb-1">Experience Points</h6>
                   <div className="xp-bar">
-                    <ProgressBar 
-                      now={(xp % 500) / 5} 
+                    <ProgressBar
+                      now={(xp % 500) / 5}
                       className="xp-progress"
                       style={{ height: '8px' }}
                     />
@@ -208,7 +209,7 @@ export default function DashboardPage() {
               </Card.Body>
             </Card>
           </Col>
-          
+
           <Col md={6}>
             <Card className="gamification-card streak-card">
               <Card.Body className="d-flex align-items-center">
@@ -271,8 +272,8 @@ export default function DashboardPage() {
               <Card className="progress-card">
                 <Card.Body>
                   <h5 className="mb-3">Overall Progress</h5>
-                  <ProgressBar 
-                    now={progressPercentage} 
+                  <ProgressBar
+                    now={progressPercentage}
                     label={`${Math.round(progressPercentage)}%`}
                     className="progress-bar-animated"
                     style={{ height: '28px', borderRadius: '8px' }}
@@ -321,27 +322,26 @@ export default function DashboardPage() {
 
         <Row className="g-4 mb-4">
           {!userData.has_resume && (
-            <Col md={6}>
-              <Card className="h-100">
+            <Col md={12}>
+              <Card className="border-primary bg-light">
                 <Card.Body>
-                  <div className="d-flex align-items-center mb-3">
-                    <FaUpload size={30} className="text-primary me-3" />
-                    <div>
-                      <h5 className="mb-0">Upload Resume</h5>
-                      <p className="text-muted mb-0">Let AI analyze your skills</p>
-                    </div>
-                  </div>
-                  <Button 
-                    variant="primary"
-                    onClick={() => router.push('/profile')}
-                  >
-                    Upload Now
-                  </Button>
+                  <Row className="align-items-center">
+                    <Col lg={7}>
+                      <h4 className="mb-3">🚀 Faster Profile Building</h4>
+                      <p className="mb-4">
+                        Don't want to add skills manually? Upload your resume and let our AI
+                        extract your expertise instantly to personalize your learning experience.
+                      </p>
+                    </Col>
+                    <Col lg={5}>
+                      <ResumeUpload onSuccess={refreshUserData} />
+                    </Col>
+                  </Row>
                 </Card.Body>
               </Card>
             </Col>
           )}
-          
+
           <Col md={6}>
             <Card className="h-100">
               <Card.Body>
@@ -352,7 +352,7 @@ export default function DashboardPage() {
                     <p className="text-muted mb-0">Create your learning path</p>
                   </div>
                 </div>
-                <Button 
+                <Button
                   variant="success"
                   onClick={() => router.push('/roadmap/new')}
                 >
@@ -372,7 +372,7 @@ export default function DashboardPage() {
                     <p className="text-muted mb-0">Find what you need to learn</p>
                   </div>
                 </div>
-                <Button 
+                <Button
                   variant="warning"
                   onClick={() => router.push('/skills/gap-analysis')}
                 >
@@ -406,8 +406,8 @@ export default function DashboardPage() {
                         <p className="text-muted small mb-3">
                           {roadmap.target_role}
                         </p>
-                        <ProgressBar 
-                          now={progress} 
+                        <ProgressBar
+                          now={progress}
                           label={`${Math.round(progress)}%`}
                           className="mb-3"
                         />
@@ -415,8 +415,8 @@ export default function DashboardPage() {
                           <small className="text-muted">
                             {completed}/{total} modules
                           </small>
-                          <Button 
-                            variant="outline-primary" 
+                          <Button
+                            variant="outline-primary"
                             size="sm"
                             onClick={() => router.push(`/roadmap/${roadmap._id}`)}
                           >
@@ -432,7 +432,7 @@ export default function DashboardPage() {
             {roadmaps.length > 3 && (
               <Row className="mt-3">
                 <Col className="text-center">
-                  <Button 
+                  <Button
                     variant="link"
                     onClick={() => router.push('/roadmap')}
                   >

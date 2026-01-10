@@ -573,7 +573,58 @@ async def recalculate_progress(collection, roadmap):
         }
     )
     
+    # Sync skills to user profile if modules were completed
+    if completed_module_ids:
+        try:
+            await sync_user_skills(roadmap["user_id"], roadmap, completed_module_ids)
+        except Exception as e:
+            print(f"⚠️ [SKILL SYNC] Failed to sync skills: {str(e)}")
+    
     return completed_module_ids  # Return newly completed modules
+
+async def sync_user_skills(user_id: str, roadmap: dict, completed_module_ids: list):
+    """Add skills from completed modules to user profile"""
+    from bson import ObjectId
+    users_collection = await get_collection("users")
+    skills_collection = await get_collection("skills")
+    
+    user = await users_collection.find_one({"_id": ObjectId(user_id)})
+    if not user:
+        return
+    
+    current_skills = user.get("current_skills", [])
+    current_skill_ids = {s["skill_id"] for s in current_skills}
+    
+    new_skills_to_add = []
+    
+    for module_id in completed_module_ids:
+        module = next((m for m in roadmap["modules"] if m["id"] == module_id), None)
+        if not module:
+            continue
+            
+        skills_covered = module.get("skills_covered", [])
+        for skill_name in skills_covered:
+            # Find skill ID for this name
+            skill_doc = await skills_collection.find_one({"name": {"$regex": f"^{skill_name}$", "$options": "i"}})
+            if skill_doc:
+                skill_id = str(skill_doc["_id"])
+                if skill_id not in current_skill_ids:
+                    new_skills_to_add.append({
+                        "skill_id": skill_id,
+                        "proficiency": "Intermediate", # Default for learned skill
+                        "added_at": datetime.utcnow()
+                    })
+                    current_skill_ids.add(skill_id)
+    
+    if new_skills_to_add:
+        print(f"✨ [SKILL SYNC] Adding {len(new_skills_to_add)} new skills to user {user_id}")
+        await users_collection.update_one(
+            {"_id": ObjectId(user_id)},
+            {
+                "$push": {"current_skills": {"$each": new_skills_to_add}},
+                "$set": {"updated_at": datetime.utcnow()}
+            }
+        )
 
 @router.post("/{roadmap_id}/open-resource")
 async def open_resource(roadmap_id: str, module_id: str, resource_id: str):

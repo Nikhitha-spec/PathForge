@@ -1,0 +1,59 @@
+'use client';
+
+import { useEffect, useState, useRef, useMemo } from 'react';
+import { Container, Row, Col, Card, Button, ProgressBar, Badge, Accordion, Spinner, Alert, Modal, Form, InputGroup, Nav, Tab } from 'react-bootstrap';
+import { useRouter, useParams } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/contexts/ToastContext';
+import Header from '@/components/Header';
+import StarRating from '@/components/StarRating';
+import { roadmapAPI, apiRequest } from '@/lib/api';
+import { FaCheckCircle, FaLock, FaPlay, FaExternalLinkAlt, FaClock, FaBook, FaForward, FaStar, FaDownload, FaLink, FaPrint, FaSearch, FaFlask, FaRocket, FaLinkedin, FaBriefcase, FaUsers } from 'react-icons/fa';
+
+interface Resource {
+  id: string;
+  title: string;
+  url: string;
+  description: string;
+  estimated_hours: number;
+  resource_type: string;
+  status: string;
+  order: number;
+  completed_at?: string;
+  time_spent_seconds?: number;
+  opened_at?: string;
+  rating?: number;
+  rating_count?: number;
+}
+
+interface Module {
+  id: string;
+  title: string;
+  description: string;
+  skills_covered: string[];
+  week_number?: number;
+  resources: Resource[];
+  estimated_total_hours: number;
+  order: number;
+  is_completed: boolean;
+  concepts?: { title: string; explanation: string; code_snippet?: string }[];
+  learning_outcomes?: string[];
+  practice_tasks?: string[];
+  mini_project?: string;
+}
+
+interface Roadmap {
+  _id: string;
+  user_id: string;
+  target_role: string;
+  skill_gaps: string[];
+  modules: Module[];
+  total_estimated_hours: number;
+  deadline: string;
+  progress_percentage: number;
+  current_module_index: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export default function RoadmapDetailPage() {

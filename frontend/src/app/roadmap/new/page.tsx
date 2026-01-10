@@ -5,12 +5,13 @@ import { Container, Row, Col, Card, Form, Button, Spinner, Alert } from 'react-b
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/Header';
+import ResumeUpload from '@/components/ResumeUpload';
 import { roadmapAPI, skillsAPI } from '@/lib/api';
 import { CareerRole } from '@/lib/types';
 import { FaRocket } from 'react-icons/fa';
 
 export default function NewRoadmapPage() {
-  const { user, userData, loading, token } = useAuth();
+  const { user, userData, loading, token, refreshUserData } = useAuth();
   const router = useRouter();
   const [roles, setRoles] = useState<CareerRole[]>([]);
   const [targetRoleId, setTargetRoleId] = useState('');
@@ -67,7 +68,7 @@ export default function NewRoadmapPage() {
       setGenerating(true);
       setError('');
 
-      const roadmap = await roadmapAPI.generate({
+      const roadmap = await roadmapAPI.createRoadmap({
         user_id: userData._id,
         target_role_id: useCustomRole ? undefined : targetRoleId,
         custom_role: useCustomRole ? customRole : undefined,
@@ -117,7 +118,7 @@ export default function NewRoadmapPage() {
                 <Form onSubmit={handleGenerate}>
                   <Form.Group className="mb-3">
                     <Form.Label>Target Career Role *</Form.Label>
-                    
+
                     {!useCustomRole ? (
                       <>
                         <Form.Select
@@ -216,11 +217,19 @@ export default function NewRoadmapPage() {
                   </div>
 
                   {(!userData || !userData.current_skills || userData.current_skills.length === 0) && (
-                    <Alert variant="warning" className="mt-3 mb-0">
-                      You haven't added any skills yet. Please{' '}
-                      <Alert.Link href="/profile">upload your resume</Alert.Link> or{' '}
-                      <Alert.Link href="/skills">add skills manually</Alert.Link>.
-                    </Alert>
+                    <div className="mt-4">
+                      <Alert variant="warning" className="mb-3">
+                        <h6 className="alert-heading">No Skills Detected</h6>
+                        To generate an accurate roadmap, we need to know your current skills.
+                        Please upload your resume below or add skills manually.
+                      </Alert>
+                      <ResumeUpload onSuccess={refreshUserData} />
+                      <div className="text-center mt-2">
+                        <Button variant="link" size="sm" onClick={() => router.push('/skills')}>
+                          Or add skills manually
+                        </Button>
+                      </div>
+                    </div>
                   )}
                 </Form>
               </Card.Body>

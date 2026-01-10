@@ -1,7 +1,8 @@
 import asyncio
-from database.connection import get_collection
+from database.connection import get_collection, connect_to_mongo
 
 async def check():
+    await connect_to_mongo()
     coll = await get_collection('roadmaps')
     count = await coll.count_documents({})
     print(f'Total roadmaps in DB: {count}')

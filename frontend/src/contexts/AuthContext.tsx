@@ -44,11 +44,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
         body: JSON.stringify({ token: authToken })
       });
-      
+
       if (response.ok) {
         const data = await response.json();
-        setUserData(data.user);
-        setUser(data.user);
+        const userId = data.user._id;
+
+        // Now fetch full enriched profile
+        const profileResponse = await fetch(`http://127.0.0.1:8000/api/users/${userId}`, {
+          headers: {
+            'Authorization': `Bearer ${authToken}`
+          }
+        });
+
+        if (profileResponse.ok) {
+          const fullUserData = await profileResponse.json();
+          setUserData(fullUserData);
+          setUser(fullUserData);
+        } else {
+          // Fallback to basic user data if profile fetch fails
+          setUserData(data.user);
+          setUser(data.user);
+        }
       } else {
         localStorage.removeItem('auth_token');
         setToken(null);
@@ -75,13 +91,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     console.log('📋 Registering user:', email);
     const response = await authAPI.register({ email, password, name });
     console.log('✅ Registration successful, received token:', response.access_token ? `${response.access_token.substring(0, 20)}...` : 'NONE');
-    
+
     // Store token
     localStorage.setItem('auth_token', response.access_token);
     console.log('💾 Token saved to localStorage');
     setToken(response.access_token);
     console.log('📝 Token state updated');
-    
+
     // Set user data
     setUser(response.user);
     setUserData(response.user);
@@ -92,13 +108,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     console.log('🔐 Logging in user:', email);
     const response = await authAPI.login({ email, password });
     console.log('✅ Login successful, received token:', response.access_token ? `${response.access_token.substring(0, 20)}...` : 'NONE');
-    
+
     // Store token
     localStorage.setItem('auth_token', response.access_token);
     console.log('💾 Token saved to localStorage');
     setToken(response.access_token);
     console.log('📝 Token state updated');
-    
+
     // Set user data
     setUser(response.user);
     setUserData(response.user);
@@ -114,16 +130,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider 
-      value={{ 
-        user, 
-        userData, 
+    <AuthContext.Provider
+      value={{
+        user,
+        userData,
         loading,
         token,
-        login, 
-        register, 
+        login,
+        register,
         logout,
-        refreshUserData 
+        refreshUserData
       }}
     >
       {children}

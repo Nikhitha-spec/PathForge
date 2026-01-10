@@ -33,6 +33,9 @@ class User(BaseModel):
     target_role_id: Optional[str] = None
     saved_roadmaps: List[str] = []
     available_hours_per_week: Optional[int] = None
+    phone_number: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    github_url: Optional[str] = None
     notification_preferences: NotificationPreferences = Field(default_factory=NotificationPreferences)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
@@ -62,6 +65,9 @@ class UserUpdate(BaseModel):
     name: Optional[str] = None
     target_role_id: Optional[str] = None
     available_hours_per_week: Optional[int] = None
+    phone_number: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    github_url: Optional[str] = None
 
 class UpdateNotificationPreferencesRequest(BaseModel):
     email_enabled: Optional[bool] = None
@@ -71,5 +77,7 @@ class UpdateNotificationPreferencesRequest(BaseModel):
     module_completion: Optional[bool] = None
 
 class AddSkillRequest(BaseModel):
-    skill_id: str
+    skill_id: Optional[str] = None
+    name: Optional[str] = None
+    category: Optional[str] = None
     proficiency: str

@@ -8,7 +8,12 @@ Write-Host ""
 
 # Step 1: Navigate to backend directory
 Write-Host "[1/4] Navigating to backend directory..." -ForegroundColor Cyan
-Set-Location D:\projects\PATHFORGE1\backend
+# Already in backend or can use relative detection
+if (Test-Path "main.py") {
+    # We are already in backend
+} elseif (Test-Path "backend\main.py") {
+    Set-Location backend
+}
 
 # Step 2: Activate virtual environment
 Write-Host "[2/4] Activating Python virtual environment..." -ForegroundColor Cyan

@@ -2,11 +2,13 @@
 
 import { Container, Navbar, Nav, NavDropdown, Button } from 'react-bootstrap';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useRouter } from 'next/navigation';
-import { FaUser, FaSignOutAlt, FaChartLine, FaGraduationCap, FaLightbulb, FaFire, FaShieldAlt, FaRobot } from 'react-icons/fa';
+import { FaUser, FaSignOutAlt, FaChartLine, FaGraduationCap, FaLightbulb, FaFire, FaShieldAlt, FaRobot, FaSun, FaMoon } from 'react-icons/fa';
 
 export default function Header() {
   const { user, userData, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -15,17 +17,12 @@ export default function Header() {
   };
 
   return (
-    <Navbar expand="lg" style={{ backgroundColor: 'white', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)' }}>
+    <Navbar expand="lg" className="navbar">
       <Container>
-        <Navbar.Brand 
-          onClick={() => router.push(user ? '/dashboard' : '/')} 
-          style={{ 
-            cursor: 'pointer',
-            fontSize: '1.5rem',
-            fontWeight: '700',
-            color: 'var(--color-primary)',
-            transition: 'all 0.3s ease'
-          }}
+        <Navbar.Brand
+          onClick={() => router.push(user ? '/dashboard' : '/')}
+          className="navbar-brand"
+          style={{ cursor: 'pointer' }}
         >
           <FaGraduationCap className="me-2" />
           PathForge
@@ -33,50 +30,42 @@ export default function Header() {
         <Navbar.Toggle aria-controls="basic-navbar-nav" />
         <Navbar.Collapse id="basic-navbar-nav">
           <Nav className="ms-auto align-items-center gap-2">
+            <Button
+              variant="link"
+              onClick={toggleTheme}
+              className="p-1 me-2 text-primary"
+              title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+              style={{ fontSize: '1.2rem', textDecoration: 'none' }}
+            >
+              {theme === 'light' ? <FaMoon /> : <FaSun />}
+            </Button>
+
             {user && userData ? (
               <>
-                <Nav.Link 
-                  onClick={() => router.push('/dashboard')}
-                  style={{ color: 'var(--text-color)', transition: 'color 0.3s' }}
-                >
+                <Nav.Link onClick={() => router.push('/dashboard')}>
                   Dashboard
                 </Nav.Link>
-                <Nav.Link 
-                  onClick={() => router.push('/templates')}
-                  style={{ color: 'var(--text-color)', transition: 'color 0.3s' }}
-                >
+                <Nav.Link onClick={() => router.push('/templates')}>
                   Templates
                 </Nav.Link>
-                <Nav.Link 
-                  onClick={() => router.push('/roadmap')}
-                  style={{ color: 'var(--text-color)', transition: 'color 0.3s' }}
-                >
+                <Nav.Link onClick={() => router.push('/roadmap')}>
                   My Roadmaps
                 </Nav.Link>
-                <Nav.Link 
-                  onClick={() => router.push('/skills')}
-                  style={{ color: 'var(--text-color)', transition: 'color 0.3s' }}
-                >
+                <Nav.Link onClick={() => router.push('/skills')}>
                   Skills
                 </Nav.Link>
-                <Nav.Link 
-                  onClick={() => router.push('/projects')}
-                  style={{ color: 'var(--text-color)', transition: 'color 0.3s' }}
-                >
+                <Nav.Link onClick={() => router.push('/projects')}>
                   <FaLightbulb className="me-1" />
                   Projects
                 </Nav.Link>
-                <Nav.Link 
-                  onClick={() => router.push('/trending')}
-                  style={{ color: 'var(--text-color)', transition: 'color 0.3s' }}
-                >
+                <Nav.Link onClick={() => router.push('/trending')}>
                   <FaFire className="me-1" />
                   Trending
                 </Nav.Link>
-                {process.env.NEXT_PUBLIC_ADMIN_UID && user?.uid === process.env.NEXT_PUBLIC_ADMIN_UID && (
-                  <Nav.Link 
+                {process.env.NEXT_PUBLIC_ADMIN_UID && (user as any)?.uid === process.env.NEXT_PUBLIC_ADMIN_UID && (
+                  <Nav.Link
                     onClick={() => router.push('/admin')}
-                    style={{ 
+                    style={{
                       color: '#E74C3C',
                       fontWeight: 'bold',
                       transition: 'color 0.3s'
@@ -86,13 +75,13 @@ export default function Header() {
                     Admin
                   </Nav.Link>
                 )}
-                <NavDropdown 
+                <NavDropdown
                   title={
                     <span>
                       <FaUser className="me-2" />
                       {userData.name}
                     </span>
-                  } 
+                  }
                   id="user-dropdown"
                   align="end"
                 >
@@ -108,25 +97,12 @@ export default function Header() {
               </>
             ) : (
               <>
-                <Nav.Link 
-                  onClick={() => router.push('/login')}
-                  style={{ color: 'var(--text-color)', transition: 'color 0.3s' }}
-                >
+                <Nav.Link onClick={() => router.push('/login')}>
                   Login
                 </Nav.Link>
-                <Button 
-                  style={{
-                    background: 'linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%)',
-                    border: 'none',
-                    color: 'white',
-                    fontWeight: '600',
-                    padding: '0.5rem 1.5rem',
-                    borderRadius: '0.5rem',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease'
-                  }}
+                <Button
+                  className="btn-primary ms-2"
                   onClick={() => router.push('/register')}
-                  className="ms-2"
                 >
                   Get Started
                 </Button>

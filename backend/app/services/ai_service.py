@@ -10,7 +10,12 @@ class AIService:
     """Service to interact with Groq API for skill extraction and roadmap generation"""
     
     def __init__(self):
-        self.client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+        api_key = os.getenv("GROQ_API_KEY")
+        if not api_key:
+            print("❌ [AI SERVICE] GROQ_API_KEY is missing from environment!")
+            # We don't raise here to avoid crashing the whole backend on startup 
+            # if this service is imported elsewhere, but we'll check it during calls.
+        self.client = Groq(api_key=api_key) if api_key else None
         self.model = "llama-3.3-70b-versatile"
     
     async def extract_skills_from_resume(self, resume_text: str) -> Dict:
@@ -315,3 +320,50 @@ class AIService:
         except Exception as e:
             print(f"Error generating summary: {e}")
             return "Great job completing this module! Keep up the excellent work on your learning journey."
+
+    async def generate_optimized_resume(self, user_data: Dict, current_skills: List[str]) -> str:
+        """Generate a professionally formatted resume content in Markdown"""
+        # Clean current_skills to just names if they are objects
+        skill_names = []
+        for s in current_skills:
+            if isinstance(s, dict):
+                skill_names.append(s.get("name", s.get("skill_name", "Unknown Skill")))
+            else:
+                skill_names.append(str(s))
+
+        prompt = f"""
+        Create a professional, modern resume for the following user using their profile and latest skill set.
+        
+        USER PROFILE:
+        - Name: {user_data.get('name')}
+        - Target Role: {user_data.get('target_role', 'Software Professional')}
+        - Education: {user_data.get('education', 'Not specified')}
+        - Experience: {user_data.get('experience_years', 0)} years
+        - Latest Skills: {', '.join(skill_names)}
+        
+        FORMATTING REQUIREMENTS:
+        1. Use clean, professional Markdown.
+        2. Professional Summary: 2-3 sentences highlighting their readiness for the target role.
+        3. Technical Skills: Group skills into logical categories (e.g., Languages, Frameworks, Tools).
+        4. Experience/Projects: Since they are learning, emphasize 2-3 high-impact project ideas that utilize their new skills: {', '.join(skill_names[:5])}.
+        5. Education: List their specified education.
+        
+        The resume should be ATS-friendly and use strong action verbs.
+        Return ONLY the Markdown content.
+        """
+        
+        if not self.client:
+            print("❌ [AI SERVICE] Cannot generate resume: client not initialized (missing API key)")
+            return f"# {user_data.get('name', 'User')}\n\n## Professional Profile\nA dedicated professional skilled in {', '.join(skill_names[:5])}.\n\n## Skills\n{', '.join(skill_names)}\n\n*Note: Full AI optimization currently unavailable. Please check backend configuration.*"
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.7
+            )
+            
+            return response.choices[0].message.content.strip()
+        except Exception as e:
+            print(f"Error generating resume: {e}")
+            return f"# {user_data.get('name')}\n\n## Professional Profile\nA dedicated professional skilled in {', '.join(skill_names[:5])}.\n\n## Skills\n{', '.join(skill_names)}"

@@ -4,6 +4,8 @@ import json
 from typing import List, Dict
 from dotenv import load_dotenv
 from services.youtube_validator import YouTubeValidator
+from services.search_service import search_service
+import asyncio
 
 load_dotenv()
 
@@ -11,8 +13,17 @@ class AIService:
     """Service to interact with Groq API for skill extraction and roadmap generation"""
     
     def __init__(self):
-        self.client = Groq(api_key=os.getenv("GROQ_API_KEY"))
-        self.model = "llama-3.3-70b-versatile"
+        try:
+            api_key = os.getenv("GROQ_API_KEY")
+            if not api_key:
+                print("WARNING: GROQ_API_KEY not found in environment variables. AI features will be disabled.")
+                self.client = None
+            else:
+                self.client = Groq(api_key=api_key)
+        except Exception as e:
+            print(f"WARNING: Failed to initialize Groq client: {e}")
+            self.client = None
+        self.model = "llama-3.1-70b-versatile"
     
     async def extract_skills_from_resume(self, resume_text: str) -> Dict:
         """Extract skills and experience from resume text using AI"""
@@ -24,13 +35,18 @@ class AIService:
         
         Extract and return ONLY a JSON object with the following structure:
         {{
-            "skills": ["skill1", "skill2", ...],
+            "skills": [
+                {{"name": "Skill Name", "category": "Frontend/Backend/DevOps/etc"}},
+                ...
+            ],
             "experience_years": <number>,
             "education": "highest degree",
             "job_titles": ["title1", "title2", ...]
         }}
         
         Focus on technical skills, frameworks, programming languages, and tools.
+        Use standardized categories like: Frontend, Backend, DevOps, Data Science, Mobile, Design, Cloud, Security, Soft Skills.
+        Ensure every skill has a relevant technical category.
         """
         
         try:
@@ -150,20 +166,17 @@ class AIService:
         # Calculate appropriate number of modules based on duration
         # Aim for roughly 2-4 weeks per module depending on duration
         if deadline_weeks <= 4:
-            num_modules = "2-3"
+            num_modules = 3
             module_duration = "1-2 weeks"
         elif deadline_weeks <= 8:
-            num_modules = "3-4"
-            module_duration = "2 weeks"
+            num_modules = 5
+            module_duration = "1-2 weeks"
         elif deadline_weeks <= 12:
-            num_modules = "4-6"
-            module_duration = "2-3 weeks"
-        elif deadline_weeks <= 16:
-            num_modules = "6-8"
-            module_duration = "2-3 weeks"
-        else:  # 24+ weeks
-            num_modules = "8-12"
-            module_duration = "2-3 weeks"
+            num_modules = 8
+            module_duration = "1-2 weeks"
+        else:
+            num_modules = 12
+            module_duration = "2 weeks"
         
         # Adjust guidance based on difficulty level
         difficulty_guidance = {
@@ -174,68 +187,51 @@ class AIService:
         
         guidance = difficulty_guidance.get(difficulty_level, difficulty_guidance["intermediate"])
         
+        # Phase 1: AI generates the curriculum structure and search queries
         prompt = f"""
-        Create a detailed learning roadmap for someone targeting: {target_role}
+        Act as an AI Career Roadmap Architect and Master Educator.
+        Create a fully personalized learning roadmap for: {target_role}
         
-        PARAMETERS:
+        CONTEXT:
         - Skills to learn: {', '.join(skill_names)}
         - Total Duration: {deadline_weeks} WEEKS
-        - Study Time: {available_hours_per_week} hours/week (Total: {total_hours} hours)
+        - Study Time: {available_hours_per_week} hours/week
         - Difficulty Level: {difficulty_level.upper()}
         
-        DIFFICULTY LEVEL REQUIREMENTS ({difficulty_level.upper()}):
+        DIFFICULTY LEVEL REQUIREMENTS:
         {guidance}
         
-        Generate a structured learning plan with modules and resources.
+        Generate {num_modules} modules. For each module, provide:
+        1. Title, Description, Skills
+        2. Detailed 'concepts' for in-platform reading (at least 3-4 deep educational chunks)
+        3. A specific 'search_query' to find high-quality external resources (Tutorials, Docs)
+        4. Actionable 'learning_outcomes', 'practice_tasks', and a 'mini_project'
+        5. 'estimated_hours' for the entire module
+        
         Return ONLY a JSON object:
         {{
             "modules": [
                 {{
                     "title": "Module name",
-                    "description": "What student will learn",
+                    "description": "2-3 sentences",
                     "skills_covered": ["skill1", "skill2"],
+                    "search_query": "specific search string for this topic",
                     "estimated_hours": <number>,
                     "order": <number>,
-                    "resources": [
+                    "learning_outcomes": ["outcome1", "outcome2"],
+                    "concepts": [
                         {{
-                            "title": "Resource name",
-                            "url": "https://example.com/resource",
-                            "description": "Brief description",
-                            "estimated_hours": <number>,
-                            "resource_type": "video|article|course|practice",
-                            "order": <number>
+                            "title": "Concept Name",
+                            "explanation": "Detailed explanation (2-3 paragraphs)",
+                            "code_snippet": "Optional code example"
                         }}
-                    ]
+                    ],
+                    "practice_tasks": ["task 1", "task 2"],
+                    "mini_project": "Project description",
+                    "resources": [] # Leave empty, will be filled dynamically
                 }}
             ]
         }}
-        
-        CRITICAL REQUIREMENTS:
-        - Create EXACTLY {num_modules} modules to cover {deadline_weeks} weeks (each module ~{module_duration})
-        - Distribute the {total_hours} total hours across ALL modules evenly
-        - Each module should have 3-5 high-quality resources appropriate for {difficulty_level} level
-        
-        RESOURCE URL REQUIREMENTS (IN ORDER OF PRIORITY):
-        1. **YouTube Videos (PREFERRED)**: Use real YouTube video URLs whenever possible
-           - Format: https://www.youtube.com/watch?v=VIDEO_ID
-           - Popular channels: freeCodeCamp.org, Traversy Media, Fireship, Programming with Mosh, The Net Ninja, Corey Schafer, Academind, Kevin Powell, Web Dev Simplified
-           - Use recent videos (2023-2025) from these verified channels
-           - Example: "https://www.youtube.com/watch?v=rfscVS0vtbw" (Python Full Course)
-           
-        2. **Interactive Coding Platforms**: 
-           - freeCodeCamp.org, Codecademy, Scrimba, CodePen, CodeSandbox
-           - These embed well and are interactive
-           
-        3. **Documentation & Articles (use sparingly)**:
-           - Official docs: React docs, Python docs, MDN Web Docs
-           - Only use when video tutorials don't exist
-        
-        - Prioritize 70% YouTube videos, 20% interactive platforms, 10% documentation
-        - Each resource MUST have a valid, specific URL (no placeholders or search URLs)
-        - Use actual YouTube video URLs, not search results
-        - Total hours should not exceed {total_hours}
-        - Order modules logically: basics → intermediate → advanced → practical projects
-        - Include at least one hands-on project or practice exercise per module
         """
         
         try:
@@ -247,11 +243,60 @@ class AIService:
             )
             
             result = json.loads(response.choices[0].message.content)
+            modules = result.get("modules", [])
             
-            # Validate we got modules
-            if not result.get("modules"):
-                raise ValueError("AI did not return any modules")
+            # Phase 2: Dynamic Resource Discovery (Parallel)
+            async def enrich_module(module):
+                query = module.get("search_query")
+                if not query:
+                    return module
                 
+                # Fetch fresh resources from the web dynamically
+                tasks = [
+                    search_service.search_youtube(query, max_results=3),
+                    search_service.search_practice(query, max_results=2)
+                ]
+                youtube_results, practice_results = await asyncio.gather(*tasks)
+                
+                # Convert results to roadmap resources
+                resources = []
+                import uuid
+                # Add YouTube
+                for idx, r in enumerate(youtube_results):
+                    resources.append({
+                        "id": str(uuid.uuid4()),
+                        "title": r["title"],
+                        "url": r["url"],
+                        "description": r["description"][:120] + "...",
+                        "estimated_hours": 1.0,
+                        "resource_type": "video",
+                        "order": idx
+                    })
+                # Add Practice/Docs
+                for idx, r in enumerate(practice_results):
+                    resources.append({
+                        "id": str(uuid.uuid4()),
+                        "title": r["title"],
+                        "url": r["url"],
+                        "description": r["description"][:120] + "...",
+                        "estimated_hours": 2.0,
+                        "resource_type": "practice" if any(p in r["url"].lower() for p in ["freecodecamp", "scrimba", "github"]) else "article",
+                        "order": len(youtube_results) + idx
+                    })
+                
+                module["resources"] = resources
+                return module
+
+            # Run parallel enrichment
+            result["modules"] = await asyncio.gather(*[enrich_module(m) for m in modules])
+            
+            # Phase 3: Post-processing and Validation
+            validator = YouTubeValidator()
+            for module in result.get("modules", []):
+                for res in module.get("resources", []):
+                    if "youtube.com" in res["url"] or "youtu.be" in res["url"]:
+                        res["url"] = await validator.validate_and_fix_url(res["url"])
+            
             return result
         except Exception as e:
             # Return a basic fallback structure
@@ -489,6 +534,218 @@ class AIService:
             return result if result.get("url") else None
         except Exception:
             return None
+
+    async def analyze_ats_score(self, resume_text: str, target_role: str, required_skills: List[str] = None) -> Dict:
+        """Analyze resume against ATS standards for a specific role with deep skill matching"""
+        skills_context = f"\nRequired skills for this role: {', '.join(required_skills)}" if required_skills else ""
+        
+        prompt = f"""
+        Act as a high-end Applicant Tracking System (ATS) used by Fortune 500 companies. 
+        Your task is to provide a rigorous, objective, and professional analysis of the following resume for the role of: {target_role}.
+        {skills_context}
+
+        Resume Text to Analyze:
+        ---
+        {resume_text}
+        ---
+
+        Evaluation Criteria:
+        1. Keyword & Skill Alignment: How well does the resume text match the required skills and common industry terms for {target_role}?
+        2. ATS-Friendly Formatting: Is the text structured in a way that typical parsers (like Workday, Taleo, or Lever) can accurately extract? (e.g., standard section headings, no complex tables/graphics represented in text, clear dates).
+        3. Quantifiable Impact: Does the experience section use numbers, percentages, and metrics to demonstrate achievement?
+        4. Contact & Personal Branding: Presence of email, phone, LinkedIn, and professional portfolio/GitHub.
+        5. Action Verbs & Impact: Use of strong action verbs and measurable outcomes.
+        6. Industry-Specific Terminology: Proper use of industry jargon and technical terms.
+
+        Provide a very specific and helpful critique with actionable recommendations.
+        
+        Return ONLY a JSON object with this EXACT structure:
+        {{
+            "overall_score": <rigorous number 0-100 based on standard industry benchmarks>,
+            "ats_compatibility": "High" | "Medium" | "Low",
+            "pass_probability": <percentage 0-100 of passing initial ATS screening>,
+            "feedback": {{
+                "keywords": {{
+                    "score": <0-100>,
+                    "found": ["specific keywords found from the resume"],
+                    "missing": ["critical industry keywords or skills that should be added"],
+                    "match_analysis": "Brief analysis of keyword density and relevance",
+                    "keyword_density": <percentage of role-relevant keywords>
+                }},
+                "formatting": {{
+                    "score": <0-100>,
+                    "suggestions": ["Specific structural tips"],
+                    "issues": ["List formatting problems"]
+                }},
+                "content_quality": {{
+                    "score": <0-100>,
+                    "tips": ["Actionable advice on bullets, metrics, and summary section"],
+                    "quantifiable_achievements": <number of quantified achievements found>,
+                    "action_verbs_count": <count of strong action verbs>,
+                    "xyz_formula_check": "Analyze if bullets follow 'Accomplished [X] as measured by [Y], by doing [Z]'"
+                }},
+                "contact_info": {{
+                    "score": <0-100>,
+                    "has_email": <true/false>,
+                    "has_phone": <true/false>,
+                    "has_linkedin": <true/false>,
+                    "has_github": <true/false>,
+                    "recommendations": ["What to add"]
+                }},
+                "personal_branding": {{
+                    "score": <0-100>,
+                    "has_summary": <true/false>,
+                    "summary_quality": "Excellent" | "Good" | "Fair" | "Poor" | "Missing",
+                    "tips": ["Improvement advice"]
+                }},
+                "section_scores": {{
+                    "header": <0-100>,
+                    "summary": <0-100>,
+                    "experience": <0-100>,
+                    "education": <0-100>,
+                    "skills": <0-100>
+                }}
+            }},
+            "priority_fixes": ["Fix 1", "Fix 2", "Fix 3"],
+            "strengths": ["Strength 1", "Strength 2"],
+            "competitive_analysis": "How this compares to industry standards",
+            "estimated_ranking": "Top 5%" | "Top 10%" | "Top 25%" | "Top 50%" | "Below Average"
+        }}
+        """
+        
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": "You are a specialized ATS Parser and Career Consultant API. You provide objective, metric-driven feedback."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.2,
+                response_format={"type": "json_object"}
+            )
+            
+            return json.loads(response.choices[0].message.content)
+        except Exception as e:
+            print(f"ATS Analysis Error: {e}")
+            return {
+                "overall_score": 0,
+                "ats_compatibility": "Low",
+                "pass_probability": 0,
+                "feedback": {
+                    "keywords": {"score": 0, "found": [], "missing": [], "match_analysis": "Error analyzing keywords", "keyword_density": 0},
+                    "formatting": {"score": 0, "suggestions": ["Could not analyze formatting"], "issues": []},
+                    "content_quality": {"score": 0, "tips": ["Could not evaluate content"], "quantifiable_achievements": 0, "action_verbs_count": 0},
+                    "contact_info": {"score": 0, "has_email": False, "has_phone": False, "has_linkedin": False, "has_github": False, "recommendations": []},
+                    "personal_branding": {"score": 0, "has_summary": False, "summary_quality": "Missing", "tips": []}
+                },
+                "priority_fixes": ["Please try again later. The AI service is currently unavailable."],
+                "strengths": [],
+                "competitive_analysis": "Unable to analyze",
+                "estimated_ranking": "Below Average"
+            }
+
+    async def generate_optimized_resume(self, user_data: Dict, current_skills: List[str]) -> str:
+        """Generate a professionally formatted resume content in Markdown"""
+        # Clean current_skills to just names if they are objects
+        skill_names = []
+        for s in current_skills:
+            if isinstance(s, dict):
+                skill_names.append(s.get("name", s.get("skill_name", "Unknown Skill")))
+            else:
+                skill_names.append(str(s))
+
+        prompt = f"""
+        Create a professional, modern resume for the following user using their profile and latest skill set.
+        
+        USER PROFILE:
+        - Name: {user_data.get('name')}
+        - Target Role: {user_data.get('target_role', 'Software Professional')}
+        - Education: {user_data.get('education', 'Not specified')}
+        - Experience: {user_data.get('experience_years', 0)} years
+        - Latest Skills: {', '.join(skill_names)}
+        
+        FORMATTING REQUIREMENTS:
+        1. Use clean, professional Markdown.
+        2. Professional Summary: 2-3 sentences highlighting their readiness for the target role.
+        3. Technical Skills: Group skills into logical categories (e.g., Languages, Frameworks, Tools).
+        4. Experience/Projects: Since they are learning, emphasize 2-3 high-impact project ideas that utilize their new skills: {', '.join(skill_names[:5])}.
+        5. Education: List their specified education.
+        
+        The resume should be ATS-friendly and use strong action verbs.
+        Return ONLY the Markdown content.
+        """
+        
+        if not self.client:
+            print("❌ [AI SERVICE] Cannot generate resume: client not initialized (missing API key)")
+            return f"# {user_data.get('name', 'User')}\n\n## Professional Profile\nA dedicated professional skilled in {', '.join(skill_names[:5])}.\n\n## Skills\n{', '.join(skill_names)}\n\n*Note: Full AI optimization currently unavailable. Please check backend configuration.*"
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.7
+            )
+            
+            return response.choices[0].message.content.strip()
+        except Exception as e:
+            print(f"Error generating resume: {e}")
+            return f"# {user_data.get('name')}\n\n## Professional Profile\nA dedicated professional skilled in {', '.join(skill_names[:5])}.\n\n## Skills\n{', '.join(skill_names)}"
+
+    async def generate_project_plan(self, project_title: str, description: str, technologies: List[str], difficulty: str) -> Dict:
+        """Generate a project implementation plan/milestones"""
+        prompt = f"""
+        Act as a Senior Technical Architect. Create a logical, step-by-step implementation plan for the following project:
+        
+        Project: {project_title}
+        Description: {description}
+        Technologies: {', '.join(technologies)}
+        Skill Level: {difficulty}
+        
+        Break this project into 5 key milestones. For each milestone provide:
+        1. Title
+        2. Key Tasks (3-4 bullet points)
+        3. Estimated hours to complete
+        
+        Return ONLY a JSON object with this EXACT structure:
+        {{
+            "milestones": [
+                {{
+                    "title": "Milestone Name",
+                    "tasks": ["Task 1", "Task 2", "Task 3"],
+                    "estimated_hours": <number>
+                }}
+            ],
+            "estimated_total_hours": <number>,
+            "technical_challenges": ["Challenge 1", "Challenge 2"]
+        }}
+        """
+        
+        if not self.client:
+            return {
+                "milestones": [
+                    {"title": "Initial Setup", "tasks": ["Setup environment", "Initialize project", "Install dependencies"], "estimated_hours": 4},
+                    {"title": "Core Logic", "tasks": ["Implement main components", "Basic functionality"], "estimated_hours": 12}
+                ],
+                "estimated_total_hours": 16,
+                "technical_challenges": ["Project architecture", "Data handling"]
+            }
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.7,
+                response_format={"type": "json_object"}
+            )
+            
+            return json.loads(response.choices[0].message.content)
+        except Exception as e:
+            print(f"Plan Generation Error: {e}")
+            return {
+                "milestones": [{"title": "Phase 1: Research", "tasks": ["Analyze requirements", "Explore APIs"], "estimated_hours": 2}],
+                "estimated_total_hours": 2,
+                "technical_challenges": ["Connectivity"]
+            }
 
 # Create singleton instance
 ai_service = AIService()
